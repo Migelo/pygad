@@ -92,7 +92,8 @@ class solar(object):
     These are taken from the tables from Wiersma+(2008) and are the CLOUDY
     default values.
     webpage: http://www.strw.leidenuniv.nl/WSS08/
-    The link above is dead, alternative source on our bitbucket: https://bitbucket.org/broett/pygad/downloads/
+    The link above is dead, alternative source: the `pygad-data` release
+    (https://github.com/Migelo/pygad/releases/tag/pygad-data).
     '''
 
     Z_massfrac = [0.70649785,

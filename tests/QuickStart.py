@@ -230,12 +230,12 @@ fig.savefig("phase_diagram.png", dpi=300, bbox_inches="tight")
 ball_center = pg.UnitArr([48.072, 49.346, 46.075], "Mpc")
 pg.Translation(-ball_center).apply(s)
 
-for mask_idx, mask in enumerate([~mask, mask]):
+for mask_idx, sub_mask in enumerate([~mask, mask]):
     fig, ax = plt.subplots(2, 2, figsize=(6, 6))
     args = dict(extent="2 Mpc", vlim=[3e3, 1e6], clim=[1e4, 1e6], Npx=50)  # 100)
-    pg.plotting.image(s.gas[mask], xaxis=0, yaxis=1, ax=ax[0, 0], **args)
-    pg.plotting.image(s.gas[mask], xaxis=0, yaxis=2, ax=ax[1, 0], **args)
-    pg.plotting.image(s.gas[mask], xaxis=2, yaxis=1, ax=ax[0, 1], **args)
+    pg.plotting.image(s.gas[sub_mask], xaxis=0, yaxis=1, ax=ax[0, 0], **args)
+    pg.plotting.image(s.gas[sub_mask], xaxis=0, yaxis=2, ax=ax[1, 0], **args)
+    pg.plotting.image(s.gas[sub_mask], xaxis=2, yaxis=1, ax=ax[0, 1], **args)
     ax = ax[1, 1].set_axis_off()
     fig.tight_layout()
     fig.savefig("gas_images_{}.png".format(mask_idx), dpi=300, bbox_inches="tight")

@@ -1,20 +1,42 @@
 """
 Basic loading of the fast C library.
+
+``cpygad.so`` is a plain shared library (built by CMakeLists.txt) that is
+loaded through ctypes. It is looked up as if it were the submodule
+``pygad.C.cpygad``: that finds it next to this file (regular installs and
+in-tree developer builds) as well as in scikit-build-core editable installs,
+whose import hook maps the module name to the build output.
 """
+import importlib.util
+import os
+import sys
 from ctypes import (POINTER, byref, c_char_p, c_double, c_int, c_size_t,
                     c_uint, c_void_p, cdll, create_string_buffer)
-from glob import glob
 
 from .. import environment
 
-try:
-    cpygad_path = glob(environment.module_dir + "C/cpygad*.so")[0]
-    cpygad = cdll.LoadLibrary(cpygad_path)
-    print(f"cpygad found at {cpygad_path}")
-except:
-    cpygad_path = glob(environment.module_dir + "../cpygad*.so")[0]
-    cpygad = cdll.LoadLibrary(cpygad_path)
-    print(f"cpygad found at {cpygad_path}")
+
+def _find_cpygad():
+    try:
+        spec = importlib.util.find_spec(__name__ + ".cpygad")
+    except (ImportError, ValueError):
+        spec = None
+    if spec is not None and spec.origin and os.path.isfile(spec.origin):
+        return spec.origin
+    candidate = os.path.join(os.path.dirname(__file__), "cpygad.so")
+    if os.path.isfile(candidate):
+        return candidate
+    raise ImportError(
+        "pygad's C library cpygad.so was not found. Build it by installing "
+        "pygad (`pip install .` or `pip install -e .`), or for a source-tree "
+        "build run `cmake -S . -B build/dev && cmake --build build/dev`."
+    )
+
+
+cpygad_path = _find_cpygad()
+cpygad = cdll.LoadLibrary(cpygad_path)
+if environment.verbose >= environment.VERBOSE_TALKY:
+    print(f"cpygad found at {cpygad_path}", file=sys.stderr)
 
 cpygad.cubic.restype = c_double
 cpygad.cubic.argtypes = [c_double, c_double]
