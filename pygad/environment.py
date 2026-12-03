@@ -14,7 +14,8 @@ from .utils import static_vars
 
 module_dir = os.path.dirname(__file__)+'/'
 
-def git_descr(path=os.curdir, dirty='dirty', PEP440=False):
+def git_descr(path: str | os.PathLike[str] = os.curdir, dirty: str = 'dirty',
+              PEP440: bool = False) -> str:
     """
     Get a brief description of the current git revision of a directory.
 
@@ -112,7 +113,7 @@ class _PrintHandler(logging.Handler):
     (doctest and IPython replace it), ended by the record's `end` (default
     newline), so that 'doing this... ' and 'done.' still form one line.
     '''
-    def emit(self, record):
+    def emit(self, record: logging.LogRecord) -> None:
         try:
             sys.stdout.write(self.format(record) + getattr(record, 'end', '\n'))
         except RecursionError:
@@ -129,7 +130,7 @@ logger.setLevel(logging.DEBUG)
 logger.propagate = False
 
 
-def log(level, *values, sep=' ', end='\n'):
+def log(level: int, *values: object, sep: str = ' ', end: str = '\n') -> None:
     '''
     Log a diagnostic message, with the arguments of print().
 
@@ -176,7 +177,7 @@ class _h5py_dummy:
         return False
 
 _can_use_h5py = False
-def can_use_h5py():
+def can_use_h5py() -> bool:
     '''Test whether h5py was properly imported by secure_get_h5py.'''
     global _can_use_h5py
     return _can_use_h5py
@@ -200,7 +201,7 @@ def secure_get_h5py():
             secure_get_h5py._called = True
         return _h5py_dummy
 
-def gc_full_collect():
+def gc_full_collect() -> None:
     '''Collect all collectable garbage.'''
     # just to be sure:
     old_thresholds = gc.get_threshold()
