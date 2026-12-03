@@ -249,10 +249,8 @@ def orientate_at(s, mode, qty=None, total=False, remember=True):
             # probably not a proper rotation... (not right-handed)
             vecs[:, i[1]] *= -1
             T = Rotation(vecs[:, i].T)
-        except:
-            raise
     else:
-        raise ValueError('unknown orientation mode \'%s\'' % what)
+        raise ValueError(f'unknown orientation mode \'{what}\'')
 
     T.apply(s, total=total, remember=remember)
 
@@ -314,7 +312,7 @@ def half_qty_radius(s, qty, Qtot=None, center=None, proj=None):
               'the (sub-)snapshot passed!', file=sys.stderr)
     elif Q_half_ind < 10:
         print('WARNING: The half-qty radius is not resolved ' + \
-              'for %s!' % s, file=sys.stderr)
+              f'for {s}!', file=sys.stderr)
     return UnitArr(r[r_ind][Q_half_ind], s['pos'].units)
 
 
@@ -395,7 +393,7 @@ def shell_flow_rates(s, Rlim, qty='mass', direction='both', units='Msol/yr'):
     elif direction == 'out':
         shell = shell[shell['vrad'] > 0]
     else:
-        raise RuntimeError('unknown direction %s!' % direction)
+        raise RuntimeError(f'unknown direction {direction}!')
 
     if isinstance(qty, str):
         qty = shell.get(qty)
@@ -486,8 +484,8 @@ def x_ray_luminosity(s, lumtable='em.dat', tempbin=None, lx0bin=None, dlxbin=Non
     '''
     if abs(s.redshift - z_table) > 1e-2:
         # from pygad-dsorini
-        print('WARNING: Snapshot\'s redshift (%.3g) does not ' % s.redshift +
-                           'match the table\'s redshift (%.3g)!' % z_table)
+        print(f'WARNING: Snapshot\'s redshift ({s.redshift:.3g}) does not ' +
+                           f'match the table\'s redshift ({z_table:.3g})!')
         # raise RuntimeError('Snapshot\'s redshift (%.3g) does not ' % s.redshift +
         #                    'match the table\'s redshift (%.3g)!' % z_table)
 

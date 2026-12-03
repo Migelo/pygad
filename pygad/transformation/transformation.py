@@ -118,7 +118,7 @@ from .. import environment
 from ..units import *
 
 
-class Transformation(object):
+class Transformation:
     '''
     The base-class for transformations.
 
@@ -217,8 +217,7 @@ class Transformation(object):
                 if name not in snap.get_host_subsnap(name)._blocks:
                     continue
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print('apply %s to "%s" of %s...' % (self.__class__.__name__,
-                                                     name, snap.descriptor), end=' ')
+                print(f'apply {self.__class__.__name__} to "{name}" of {snap.descriptor}...', end=' ')
                 sys.stdout.flush()
             self._change[name](name,snap)
             if environment.verbose >= environment.VERBOSE_NORMAL:
@@ -247,8 +246,7 @@ class Transformation(object):
                     last._R = self._R @ last._R
                 else:
                     raise NotImplementedError('Encountered an unknown '
-                                              'transformation: %s' %
-                                              self.__class__.__name__)
+                                              f'transformation: {self.__class__.__name__}')
             else:
                 if isinstance(self, Translation) and self._trans.units is None:
                     self._trans.units = snap.boxsize.units
@@ -273,7 +271,7 @@ class Translation(Transformation):
 
     def __init__(self, trans):
         # velocities are peculiar, hence already correct
-        super(Translation,self).__init__( change={
+        super().__init__( change={
                     'pos':  self._apply_to_block,
                 })
         self.trans = trans
@@ -303,15 +301,14 @@ class Translation(Transformation):
         return Translation(-self._trans)
 
     def __str__(self):
-        unit_str = ' %s'%self._trans.units if self._trans.units else ''
+        unit_str = f' {self._trans.units}' if self._trans.units else ''
         return 'Translation([%.4g,%.4g,%.4g]%s)'%(tuple(self._trans)+(unit_str,))
 
     def _apply_to_block(self, block, snap=None):
         if snap is not None:
             block = snap[block]
         if not (len(block.shape)==2 and block.shape[1]==self._trans.shape[0]):
-            raise ValueError('The block has to have shape (?,%d)!' %
-                    self._trans.shape[0])
+            raise ValueError(f'The block has to have shape (?,{int(self._trans.shape[0])})!')
 
         if snap is None:
             block = block + self._trans
@@ -344,7 +341,7 @@ class Rotation(Transformation):
     '''
 
     def __init__(self, rotmat, test_proper=True):
-        super(Rotation,self).__init__( change={
+        super().__init__( change={
                     'pos':  self._apply_to_block,
                     'vel':  self._apply_to_block,
                     'acce': self._apply_to_block,
@@ -407,16 +404,15 @@ class Rotation(Transformation):
     def __str__(self):
         mat = ''
         for i in range(3):
-            mat += ',[%6.3f,%6.3f,%6.3f]' % (self._R[i,0],self._R[i,1],self._R[i,2])
-        mat = '[%s]' % mat.strip(',')
-        return 'Rotation(%s)' % mat
+            mat += f',[{self._R[i,0]:6.3f},{self._R[i,1]:6.3f},{self._R[i,2]:6.3f}]'
+        mat = f"[{mat.strip(',')}]"
+        return f'Rotation({mat})'
 
     def _apply_to_block(self, block, snap=None):
         if snap is not None:
             name, block = block, snap[block]
         if not (len(block.shape)==2 and block.shape[1]==self._R.shape[0]):
-            raise ValueError('The block has to have shape (?,%d)!' %
-                    self._R.shape[0])
+            raise ValueError(f'The block has to have shape (?,{int(self._R.shape[0])})!')
 
         transformed = (self._R @ block.T.view(np.ndarray)).T.view(type(block))
 

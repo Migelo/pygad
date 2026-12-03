@@ -64,8 +64,8 @@ def kernel_weighted(s, qty, units=None, kernel=None, parallel=None):
     Calculate a kernel weighted SPH quantity for all the gas particles:
              N
             ___         /  \
-      y  =  \    x  W  | h  |
-       i    /__   j  ij \ i/
+      y  =  \\    x  W  | h  |
+       i    /__   j  ij \\ i/
             j=1
 
     Args:
@@ -90,9 +90,9 @@ def kernel_weighted(s, qty, units=None, kernel=None, parallel=None):
         if len(qty) != len(gas):
             from ..utils import nice_big_num_str
             raise RuntimeError('The length of the quantity ' + \
-                               '(%s) does not ' % nice_big_num_str(len(qty)) + \
+                               f'({nice_big_num_str(len(qty))}) does not ' + \
                                'match the number of gas ' + \
-                               '(%s)!' % nice_big_num_str(len(gas)))
+                               f'({nice_big_num_str(len(gas))})!')
     units = getattr(qty, 'units', None) if units is None else Unit(units)
     qty = np.asarray(qty)
 
@@ -163,9 +163,9 @@ def SPH_qty_at(s, qty, r, units=None, kernel=None, dV='dV'):
         if len(qty) != len(s.gas):
             from ..utils import nice_big_num_str
             raise RuntimeError('The length of the quantity ' + \
-                               '(%s) does not ' % nice_big_num_str(len(qty)) + \
+                               f'({nice_big_num_str(len(qty))}) does not ' + \
                                'match the number of gas ' + \
-                               '(%s)!' % nice_big_num_str(len(s.gas)))
+                               f'({nice_big_num_str(len(s.gas))})!')
     units = getattr(qty, 'units', None) if units is None else Unit(units)
     qty = np.asarray(qty)
 

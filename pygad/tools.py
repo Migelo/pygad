@@ -44,14 +44,14 @@ def read_info_file(filename):
         info (dict):        A dictionary containing all the entries from the file.
     """
     info = {}
-    with open(os.path.expanduser(filename), "r") as finfo:
+    with open(os.path.expanduser(filename)) as finfo:
         for line in finfo:
             try:
                 cols = line.split(":", 1)
                 if len(cols) > 1:  # otherwise no value given, avoid ValueError
                     name = cols[0].strip()
                     value = cols[1].strip()
-                    blocks = re.findall("\[(.*?)\]", value)
+                    blocks = re.findall(r"\[(.*?)\]", value)
                     if len(blocks) == 0:
                         value = float(value) if value != "None" else None
                     elif len(blocks) == 1:
@@ -65,9 +65,9 @@ def read_info_file(filename):
                         )
                     if name in info:
                         print(
-                            'WARNING: "%s" occures ' % name
+                            f'WARNING: "{name}" occures '
                             + "multiple times in info file "
-                            + '"%s"! First one used.' % filename,
+                            + f'"{filename}"! First one used.',
                             file=sys.stderr,
                         )
                     info[name] = value
@@ -217,7 +217,7 @@ def prepare_zoom(
         else:
             raise ValueError(
                 "`shrink_on` must be a family name or a list "
-                + "of particle types, but was: %s" % (shrink_on,)
+                + f"of particle types, but was: {shrink_on}"
             )
 
     def FoF_exclude(h, s, threshold=1e-2):
@@ -241,8 +241,8 @@ def prepare_zoom(
         if info == "deduce":
             try:
                 snap = int(os.path.basename(s.filename).split(".")[0][-3:])
-                info = os.path.dirname(s.filename) + "/trace/info_%03d.txt" % snap
-            except:
+                info = os.path.dirname(s.filename) + f"/trace/info_{int(snap):03}.txt"
+            except (TypeError, ValueError):
                 print(
                     "WARNING: could not deduce the path to " + "the trace file!",
                     file=sys.stderr,
@@ -252,7 +252,7 @@ def prepare_zoom(
             info = os.path.expanduser(info)
             if not os.path.exists(info):
                 print(
-                    "WARNING: There is no info file named " + '"%s"' % info,
+                    "WARNING: There is no info file named " + f'"{info}"',
                     file=sys.stderr,
                 )
                 info = None
@@ -264,7 +264,7 @@ def prepare_zoom(
             if mode == "auto":
                 mode = "FoF"
             else:
-                raise IOError("Could not read/find the info file!")
+                raise OSError("Could not read/find the info file!")
         else:
             if mode == "auto":
                 mode = "info"
@@ -328,7 +328,7 @@ def prepare_zoom(
         else:
             center = None
     else:
-        raise ValueError('Unkown mode "%s"!' % mode)
+        raise ValueError(f'Unkown mode "{mode}"!')
 
     # center in space
     if center is None:
@@ -409,7 +409,7 @@ def prepare_zoom(
         orientate_at(s, mode, qty=qty, total=True)
     else:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print("at red. inertia tensor of the baryons within %.3f*R200" % gal_R200)
+            print(f"at red. inertia tensor of the baryons within {gal_R200:.3f}*R200")
         orientate_at(
             shrink_on[BallMask(gal_R200 * R200, sph_overlap=False)], "red I", total=True
         )
@@ -428,7 +428,7 @@ def prepare_zoom(
     if star_form == "deduce":
         try:
             star_form = os.path.dirname(s.filename) + "/trace/star_form.ascii"
-        except:
+        except TypeError:
             print(
                 "WARNING: could not deduce the path to the " + "star formation file!",
                 file=sys.stderr,
@@ -438,7 +438,7 @@ def prepare_zoom(
         star_form = os.path.expanduser(star_form)
         if not os.path.exists(star_form):
             print(
-                "WARNING: There is no star formation file " + 'named "%s"' % star_form,
+                "WARNING: There is no star formation file " + f'named "{star_form}"',
                 file=sys.stderr,
             )
             star_form = None
@@ -458,7 +458,7 @@ def prepare_zoom(
                 gas_trace = directory + candidates[0]
             else:
                 raise RuntimeError("too many candidates!")
-        except:
+        except (OSError, TypeError, RuntimeError):
             print(
                 "WARNING: could not deduce the path to the " + "gas tracing file!",
                 file=sys.stderr,
@@ -468,7 +468,7 @@ def prepare_zoom(
         gas_trace = os.path.expanduser(gas_trace)
         if not os.path.exists(gas_trace):
             print(
-                "WARNING: There is no gas trace file named " + '"%s"' % gas_trace,
+                "WARNING: There is no gas trace file named " + f'"{gas_trace}"',
                 file=sys.stderr,
             )
             gas_trace = None
@@ -521,7 +521,7 @@ def fill_star_from_info(snap, fname, fill_undefined_nan=True, dtypes=None, units
     stars = snap.root.stars
 
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print("reading the star formation information from %s..." % fname)
+        print(f"reading the star formation information from {fname}...")
     # prepare the type of data
     if dtypes is None:
         dtypes = [
@@ -552,7 +552,7 @@ def fill_star_from_info(snap, fname, fill_undefined_nan=True, dtypes=None, units
         missing = np.setdiff1d(stars["ID"], SFI_IDs, assume_unique=True)
         if fill_undefined_nan:
             print(
-                "WARNING: There are %d stellar IDs missing " % len(missing)
+                f"WARNING: There are {len(missing)} stellar IDs missing "
                 + "in the formation file! Fill them with NaN's."
             )
             add = np.array(
@@ -564,14 +564,13 @@ def fill_star_from_info(snap, fname, fill_undefined_nan=True, dtypes=None, units
         else:
             raise RuntimeError(
                 "Some stars do not have a match in the "
-                + 'formation file "%s" (missing: %d)!'
-                % (fname, len(np.setdiff1d(stars["ID"], SFI_IDs, assume_unique=True)))
+                f'formation file "{fname}" (missing: '
+                f'{len(np.setdiff1d(stars["ID"], SFI_IDs, assume_unique=True))})!'
             )
     if len(np.setdiff1d(SFI_IDs, stars["ID"], assume_unique=True)):
         raise RuntimeError(
             "Some formation file IDs do not have a match in "
-            + "the snapshot (missing: %d)!"
-            % (len(np.setdiff1d(SFI_IDs, stars["ID"], assume_unique=True)))
+            + f"the snapshot (missing: {len(np.setdiff1d(SFI_IDs, stars['ID'], assume_unique=True))})!"
         )
 
     # adding the data as blocks
@@ -582,8 +581,7 @@ def fill_star_from_info(snap, fname, fill_undefined_nan=True, dtypes=None, units
             continue
         if environment.verbose >= environment.VERBOSE_NORMAL:
             print(
-                'adding the new block "%s" (units:%s, type:%s)...'
-                % (name, units.get(name, None), dtypes[name])
+                f'adding the new block "{name}" (units:{units.get(name, None)}, type:{dtypes[name]})...'
             )
         stars[name] = UnitArr(
             np.empty(len(stars)), dtype=dtypes[name], units=units.get(name, None)
@@ -628,7 +626,7 @@ def read_traced_gas(filename, types=None):
                                   np.ndarray leaving event,          \
                                   np.ndarray of traced being out,     >  n times
                                   np.ndarray of re-entering,         /
-                                  events of leaving + out,          \  depending
+                                  events of leaving + out,          \\  depending
                                   forming a star, or                 > on type or
                                   leaving + out + forming a stars,  / just nothing
                                 ]
@@ -636,7 +634,7 @@ def read_traced_gas(filename, types=None):
     """
     filename = os.path.expanduser(filename)
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('read gas trace file "%s"...' % filename)
+        print(f'read gas trace file "{filename}"...')
         sys.stdout.flush()
     import pickle as pickle
 
@@ -671,8 +669,8 @@ def read_traced_gas(filename, types=None):
             t += 15
         tt = t_to_type[t]
         if tt not in types:
-            print("ERROR: could not process particle ID %d" % ID, file=sys.stderr)
-            print("       skip: %s" % e, file=sys.stderr)
+            print(f"ERROR: could not process particle ID {int(ID)}", file=sys.stderr)
+            print(f"       skip: {e}", file=sys.stderr)
             del tr[ID]
             continue
         sub = e[5 : {5: None, 15: -10, 9: -4, 19: -14}[t]]
@@ -692,7 +690,7 @@ def read_traced_gas(filename, types=None):
         elif t == 19:  # left region and turned into a star
             new += [e[-14:-8], e[-8:-4], e[-4:]]
         else:
-            raise RuntimeError('Structure in "%s" ' % filename + "is not as expected!")
+            raise RuntimeError(f'Structure in "{filename}" ' + "is not as expected!")
         tr[ID] = new
 
     return tr
@@ -777,7 +775,7 @@ def fill_gas_from_traced(
     if isinstance(data, str):
         filename = data
         if environment.verbose >= environment.VERBOSE_TACITURN:
-            print("reading the gas trace information from %s..." % filename)
+            print(f"reading the gas trace information from {filename}...")
         data = read_traced_gas(data)
     else:
         filename = "<given data>"
@@ -790,8 +788,8 @@ def fill_gas_from_traced(
         print("test IDs and find matching IDs...")
     if len(set(data.keys()) - set(gas["ID"])) > 0:
         raise RuntimeError(
-            'Traced gas IDs in "%s" have ' % filename
-            + "%s " % nice_big_num_str(len(set(data.keys()) - set(gas["ID"])))
+            f'Traced gas IDs in "{filename}" have '
+            + f"{nice_big_num_str(len(set(data.keys()) - set(gas['ID'])))} "
             + "elements that are not in the snapshot!"
         )
     tracedIDs = set(data.keys()) & set(gas["ID"])
@@ -799,8 +797,7 @@ def fill_gas_from_traced(
     trmask = np.array([(ID in tracedIDs) for ID in gas["ID"]], dtype=bool)
     if environment.verbose >= environment.VERBOSE_TALKY:
         print(
-            "  found %s (of %s)"
-            % (nice_big_num_str(len(tracedIDs)), nice_big_num_str(len(data))),
+            f"  found {nice_big_num_str(len(tracedIDs))} (of {nice_big_num_str(len(data))})",
             end=" ",
         )
         print("traced IDs that are in the snapshot")
@@ -808,7 +805,7 @@ def fill_gas_from_traced(
     def add_block(name, block):
         if name in add_blocks:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print('  "%s"' % name)
+                print(f'  "{name}"')
             gas[name] = block
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
@@ -1054,7 +1051,7 @@ def fill_derived_gas_trace_qty(snap, units=None, invalid=0.0):
         ("T_at_last_infall", "T_at_infall"),
     ]:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('  "%s"' % last)
+            print(f'  "{last}"')
         gas[last] = UnitArr(
             np.empty(len(gas), dtype=gas[alle].dtype), units=gas[alle].units
         )
@@ -1075,7 +1072,7 @@ def fill_derived_gas_trace_qty(snap, units=None, invalid=0.0):
         ("T_at_last_ejection", "T_at_ejection"),
     ]:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('  "%s"' % last)
+            print(f'  "{last}"')
         gas[last] = UnitArr(
             np.empty(len(gas), dtype=gas[alle].dtype), units=gas[alle].units
         )
@@ -1196,7 +1193,7 @@ def read_pyigm_COS_halos_EWs(
                     )
     for trans, d in data.items():
         if len(d) == 0:
-            raise RuntimeError('transition "%s" not found' % trans)
+            raise RuntimeError(f'transition "{trans}" not found')
 
     data = {trans: np.array(d) for trans, d in data.items()}
     return {

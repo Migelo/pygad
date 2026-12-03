@@ -218,11 +218,10 @@ pg.plotting.phase_diagram(
 
 print("masked fraction for ...")
 print(
-    "   all gas:      %4.1f%%" % (1e2 * s.gas[mask]["mass"].sum() / s.gas["mass"].sum())
+    f"   all gas:      {100.0 * s.gas[mask]['mass'].sum() / s.gas['mass'].sum():4.1f}%"
 )
 print(
-    "   gas in ball:  %4.1f%%"
-    % (1e2 * ball.gas[mask]["mass"].sum() / ball.gas["mass"].sum())
+    f"   gas in ball:  {100.0 * ball.gas[mask]['mass'].sum() / ball.gas['mass'].sum():4.1f}%"
 )
 fig.savefig("phase_diagram.png", dpi=300, bbox_inches="tight")
 
@@ -238,7 +237,7 @@ for mask_idx, sub_mask in enumerate([~mask, mask]):
     pg.plotting.image(s.gas[sub_mask], xaxis=2, yaxis=1, ax=ax[0, 1], **args)
     ax = ax[1, 1].set_axis_off()
     fig.tight_layout()
-    fig.savefig("gas_images_{}.png".format(mask_idx), dpi=300, bbox_inches="tight")
+    fig.savefig(f"gas_images_{mask_idx}.png", dpi=300, bbox_inches="tight")
 
 pg.Translation(ball_center).apply(s)
 pg.environment.verbose = pg.environment.VERBOSE_NORMAL
@@ -957,7 +956,7 @@ ax.hist(
 ax.set_xlim([0, s.cosmology.universe_age()])
 ax.set_ylim([0, 6.5e3])
 ax.set_ylabel("stellar particles", fontsize=16)
-ax.set_xlabel("stellar age $[%s]$" % disc.stars["age"].units.latex(), fontsize=16)
+ax.set_xlabel(f"stellar age $[{disc.stars['age'].units.latex()}]$", fontsize=16)
 ax.legend(loc="upper left", fontsize=14);
 fig.savefig("age_hist.jpg", dpi=300, bbox_inches="tight")
 # %% [markdown]
@@ -1022,7 +1021,7 @@ xaxis, yaxis, zaxis = 0, 2, 1
 line_name = "Lyman_alpha"
 line = pg.analysis.absorption_spectra.lines[line_name]
 for key, value in line.items():
-    print("%-10s %s" % (key + ":", value))
+    print(f"{key + ':':10} {value}")
 
 # %%
 print(
@@ -1053,7 +1052,7 @@ pg.plotting.image(
     surface_dens=True,
     units=units,
     vlim=[1e12, 1e20],
-    cbartitle=r"$\Sigma$({}) [${}$]".format(line["ion"], pg.Unit("cm**-2").latex()),
+    cbartitle=rf"$\Sigma$({line['ion']}) [${pg.Unit('cm**-2').latex()}$]",
     ax=axs[0, 0],
     **pltargs
 )
@@ -1073,7 +1072,7 @@ pg.plotting.image(
 
 pg.plotting.image(
     s.gas,
-    qty="vel[:,%d]" % zaxis,
+    qty=f"vel[:,{int(zaxis)}]",
     av=line["ion"],
     logscale=False,
     surface_dens=False,
@@ -1088,7 +1087,7 @@ pg.plotting.image(
 
 # create a velocity dispersion plot
 grid = pg.binning.SPH_to_2Dgrid_by_particle(
-    s.gas, qty="vel[:,%d]" % zaxis, av=line["ion"], reduction="stddev", **pltargs
+    s.gas, qty=f"vel[:,{int(zaxis)}]", av=line["ion"], reduction="stddev", **pltargs
 )
 vlim = pg.UnitArr([0.0, 80.0], grid.units)
 cmap = "plasma"
@@ -1099,7 +1098,7 @@ pltargs.pop("Npx")  # not a keyword in `make_scale_indicators`
 pg.plotting.make_scale_indicators(ax, scaleind="line", outline=True, **pltargs)
 pg.plotting.add_cbar(
     ax,
-    cbartitle=r"$\sigma(v)\,[%s]$" % vlim.units.latex(),
+    cbartitle=rf"$\sigma(v)\,[{vlim.units.latex()}]$",
     clim=vlim,
     cmap=cmap,
     fontcolor="w",
@@ -1155,7 +1154,7 @@ for i, los in enumerate(loss):
     ax.plot(
         x,
         np.exp(-tau),
-        label=r"l.o.s. #%d   ( EW = %.3f $%s$ )" % (i + 1, float(EW), EW.units.latex()),
+        label=rf"l.o.s. #{int(i + 1)}   ( EW = {float(EW):.3f} ${EW.units.latex()}$ )",
         linewidth=3,
     )
 
@@ -1165,7 +1164,7 @@ ax.grid(True)
 ax.hlines(1.0, x.min(), x.max())
 ax.set_xlim([x.min(), x.max()])
 ax.set_ylim([0, 1.1])
-ax.set_xlabel(r"wavelength [$%s$]" % x.units.latex(), fontsize=16)
+ax.set_xlabel(rf"wavelength [${x.units.latex()}$]", fontsize=16)
 ax.set_ylabel(r"relative flux", fontsize=16)
 ax.legend(loc="lower left");
 fig.savefig("absorption_spectra.png", dpi=300, bbox_inches="tight")

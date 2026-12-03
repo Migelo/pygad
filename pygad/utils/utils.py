@@ -18,7 +18,7 @@ import numpy as np
 from .term import *
 
 
-class DevNull():
+class DevNull:
     '''A always open write-only null file object.'''
 
     def __init__(self, *args, **kwargs):
@@ -37,22 +37,22 @@ class DevNull():
         pass
 
     def __next__(self):
-        raise IOError("Invalid operation")
+        raise OSError("Invalid operation")
 
     def read(size=0):
-        raise IOError("Invalid operation")
+        raise OSError("Invalid operation")
 
     def readline(self):
-        raise IOError("Invalid operation")
+        raise OSError("Invalid operation")
 
     def readlines(self):
-        raise IOError("Invalid operation")
+        raise OSError("Invalid operation")
 
     def xreadlines(self):
-        raise IOError("Invalid operation")
+        raise OSError("Invalid operation")
 
     def seek(self):
-        raise IOError("Invalid operation")
+        raise OSError("Invalid operation")
 
     def tell(self):
         return 0
@@ -115,8 +115,8 @@ def nice_big_num_str(n, separator=','):
     s = ''
     while n >= 1000:
         n, r = divmod(n, 1000)
-        s = "%s%03d%s" % (separator, r, s)
-    return "%d%s" % (n, s)
+        s = f"{separator}{int(r):03}{s}"
+    return f"{int(n)}{s}"
 
 
 def float_to_nice_latex(x, dec=None):
@@ -136,7 +136,7 @@ def float_to_nice_latex(x, dec=None):
         >>> float_to_nice_latex(1e10)
         '10^{10}'
     '''
-    s = ('%g' if dec is None else '%%.%dg' % (dec + 1)) % x
+    s = ('%g' if dec is None else f'%.{int(dec + 1)}g') % x
     if 'e' in s:
         # two backslashes in raw-string, because it is a regex
         # replace 'e+'
@@ -388,7 +388,7 @@ def rand_dir(dim=3):
     return r / length
 
 
-class ProgressBar(object):
+class ProgressBar:
     '''
     This function creates an iterable context manager that can be used to iterate
     over something while showing a progress bar.
@@ -527,7 +527,7 @@ class ProgressBar(object):
         except StopIteration:
             self._finish()
             self.render()
-            raise StopIteration()
+            raise
         else:
             self.update(1)
             return rv
@@ -578,11 +578,11 @@ class ProgressBar(object):
 
     def format_iteration(self):
         '''The iteration formatted to a string.'''
-        return '%s/%s' % (self._it, self._length)
+        return f'{self._it}/{self._length}'
 
     def format_pct(self):
         '''The percent done formatted to a string.'''
-        return '%3d%%' % int(self.pct * 100.)
+        return f'{int(self.pct * 100.0):3}%'
 
     def format_eta(self):
         '''The ETA formatted to a string (if unknown return '').'''
@@ -596,9 +596,9 @@ class ProgressBar(object):
             t /= 24
             if t > 0:
                 days = t
-                return '%dd %d:%02d:%02d' % (days, hours, minutes, seconds)
+                return f'{int(days)}d {int(hours)}:{int(minutes):02}:{int(seconds):02}'
             else:
-                return '%d:%02d:%02d' % (hours, minutes, seconds)
+                return f'{int(hours)}:{int(minutes):02}:{int(seconds):02}'
         return ''
 
     def format_progress_line(self):
@@ -822,11 +822,11 @@ def sec_to_nice_str(secs, colon=False, opt_hour=False, prec=None, days=None):
     else:
         if prec is None:
             prec = 3 if secs > 1 else min(9, 3 - np.log10(secs))
-        tformat = '%%dh %%dm %%.%dfs' % prec
+        tformat = f'%dh %dm %.{int(prec)}fs'
     if colon:
         tformat = tformat[:-1].replace('h ', ':').replace('m ', ':')
         tformat = tformat.replace('%d', '%02d')
-        tformat = tformat.replace('%.', '%%0%d.' % (2 + (prec > 0) + prec))
+        tformat = tformat.replace('%.', f'%0{int(2 + (prec > 0) + prec)}.')
 
     if days or (days is None and h >= 24):
         d, h = divmod(h, 24)

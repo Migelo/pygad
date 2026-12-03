@@ -240,7 +240,7 @@ def show_most_common_types(
     stats = most_common_types(limit, objects, shortnames=shortnames)
     width = max(len(name) for name, count in stats)
     for name, count in stats:
-        file.write('%-*s %i\n' % (width, name, count))
+        file.write(f'{name:<{width}} {int(count)}\n')
 
 
 def show_growth(limit=10, peak_stats={}, shortnames=True, file=sys.stdout):
@@ -287,7 +287,7 @@ def show_growth(limit=10, peak_stats={}, shortnames=True, file=sys.stdout):
     if deltas:
         width = max(len(name) for name, count in deltas)
         for name, delta in deltas:
-            file.write('%-*s%9d %+9d\n' % (width, name, stats[name], delta))
+            file.write(f'{name:<{width}}{int(stats[name]):9d} {int(delta):+9d}\n')
 
 
 def get_leaking_objects(objects=None):
@@ -697,7 +697,7 @@ def _show_graph(objs, edge_func, swap_source_target,
     ignore.add(id(sys._getframe(1)))  # show_refs/show_backrefs
     ignore.add(id(sys._getframe(1).f_locals))
     for obj in objs:
-        f.write('  %s[fontcolor=red];\n' % (_obj_node_id(obj)))
+        f.write(f'  {_obj_node_id(obj)}[fontcolor=red];\n')
         depth[id(obj)] = 0
         queue.append(obj)
         del obj
@@ -710,9 +710,7 @@ def _show_graph(objs, edge_func, swap_source_target,
         # traversing the reference graph backwards.
         target = queue.pop(0)
         tdepth = depth[id(target)]
-        f.write('  %s[label="%s"];\n' % (_obj_node_id(target),
-                                         _obj_label(target, extra_info,
-                                                    refcounts, shortnames)))
+        f.write(f'  {_obj_node_id(target)}[label="{_obj_label(target, extra_info, refcounts, shortnames)}"];\n')
         h, s, v = _gradient((0, 0, 1), (0, 0, .3), tdepth, max_depth)
         if inspect.ismodule(target):
             h = .3
@@ -721,17 +719,14 @@ def _show_graph(objs, edge_func, swap_source_target,
             h = .6
             s = .6
             v = 0.5 + v * 0.5
-        f.write('  %s[fillcolor="%g,%g,%g"];\n'
-                % (_obj_node_id(target), h, s, v))
+        f.write(f'  {_obj_node_id(target)}[fillcolor="{h:g},{s:g},{v:g}"];\n')
         if v < 0.5:
-            f.write('  %s[fontcolor=white];\n' % (_obj_node_id(target)))
+            f.write(f'  {_obj_node_id(target)}[fontcolor=white];\n')
         if hasattr(getattr(target, '__class__', None), '__del__'):
-            f.write('  %s->%s_has_a_del[color=red,style=dotted,'
-                    'len=0.25,weight=10];\n' % (_obj_node_id(target),
-                                                _obj_node_id(target)))
-            f.write('  %s_has_a_del[label="__del__",shape=doublecircle,'
-                    'height=0.25,color=red,fillcolor="0,.5,1",fontsize=6];\n'
-                    % (_obj_node_id(target)))
+            f.write(f'  {_obj_node_id(target)}->{_obj_node_id(target)}_has_a_del[color=red,style=dotted,'
+                    'len=0.25,weight=10];\n')
+            f.write(f'  {_obj_node_id(target)}_has_a_del[label="__del__",shape=doublecircle,'
+                    'height=0.25,color=red,fillcolor="0,.5,1",fontsize=6];\n')
         if tdepth >= max_depth:
             continue
         if cull_func is not None and cull_func(target):
@@ -753,8 +748,7 @@ def _show_graph(objs, edge_func, swap_source_target,
             else:
                 srcnode, tgtnode = source, target
             elabel = _edge_label(srcnode, tgtnode, shortnames)
-            f.write('  %s -> %s%s;\n' % (_obj_node_id(srcnode),
-                                         _obj_node_id(tgtnode), elabel))
+            f.write(f'  {_obj_node_id(srcnode)} -> {_obj_node_id(tgtnode)}{elabel};\n')
             if id(source) not in depth:
                 depth[id(source)] = tdepth + 1
                 queue.append(source)
@@ -764,27 +758,22 @@ def _show_graph(objs, edge_func, swap_source_target,
         if skipped > 0:
             h, s, v = _gradient((0, 1, 1), (0, 1, .3), tdepth + 1, max_depth)
             if swap_source_target:
-                label = "%d more references" % skipped
-                edge = "%s->too_many_%s" % (_obj_node_id(target),
-                                            _obj_node_id(target))
+                label = f"{int(skipped)} more references"
+                edge = f"{_obj_node_id(target)}->too_many_{_obj_node_id(target)}"
             else:
-                label = "%d more backreferences" % skipped
-                edge = "too_many_%s->%s" % (_obj_node_id(target),
-                                            _obj_node_id(target))
-            f.write('  %s[color=red,style=dotted,len=0.25,weight=10];\n'
-                    % edge)
-            f.write('  too_many_%s[label="%s",shape=box,height=0.25,'
-                    'color=red,fillcolor="%g,%g,%g",fontsize=6];\n'
-                    % (_obj_node_id(target), label, h, s, v))
-            f.write('  too_many_%s[fontcolor=white];\n'
-                    % (_obj_node_id(target)))
+                label = f"{int(skipped)} more backreferences"
+                edge = f"too_many_{_obj_node_id(target)}->{_obj_node_id(target)}"
+            f.write(f'  {edge}[color=red,style=dotted,len=0.25,weight=10];\n')
+            f.write(f'  too_many_{_obj_node_id(target)}[label="{label}",shape=box,height=0.25,'
+                    f'color=red,fillcolor="{h:g},{s:g},{v:g}",fontsize=6];\n')
+            f.write(f'  too_many_{_obj_node_id(target)}[fontcolor=white];\n')
     f.write("}\n")
     if output:
         return
     # The file should only be closed if this function was in charge of opening
     # the file.
     f.close()
-    print(("Graph written to %s (%d nodes)" % (dot_filename, nodes)))
+    print(f"Graph written to {dot_filename} ({int(nodes)} nodes)")
     _present_graph(dot_filename, filename)
 
 
@@ -814,10 +803,9 @@ def _present_graph(dot_filename, filename=None):
         dot.wait()
         if dot.returncode != 0:
             # XXX: shouldn't this go to stderr or a log?
-            print(('dot failed (exit code %d) while executing "%s"'
-                   % (dot.returncode, ' '.join(cmd))))
+            print(f"dot failed (exit code {int(dot.returncode)}) while executing \"{' '.join(cmd)}\"")
         else:
-            print(("Image generated as %s" % filename))
+            print(f"Image generated as {filename}")
     else:
         if not filename:
             print("Graph viewer (xdot) and image renderer (dot) not found,"
@@ -827,7 +815,7 @@ def _present_graph(dot_filename, filename=None):
 
 
 def _obj_node_id(obj):
-    return ('o%d' % id(obj)).replace('-', '_')
+    return (f'o{int(id(obj))}').replace('-', '_')
 
 
 def _obj_label(obj, extra_info=None, refcounts=False, shortnames=True):
@@ -836,7 +824,7 @@ def _obj_label(obj, extra_info=None, refcounts=False, shortnames=True):
     else:
         label = [_long_typename(obj)]
     if refcounts:
-        label[0] += ' [%d]' % (sys.getrefcount(obj) - 4)
+        label[0] += f' [{int(sys.getrefcount(obj) - 4)}]'
         # Why -4?  To ignore the references coming from
         #   obj_label's frame (obj)
         #   show_graph's frame (target variable)
@@ -871,7 +859,7 @@ def _long_typename(obj):
     name = objtype.__name__
     module = getattr(objtype, '__module__', None)
     if module:
-        return '%s.%s' % (module, name)
+        return f'{module}.{name}'
     else:
         return name
 
@@ -879,7 +867,7 @@ def _long_typename(obj):
 def _safe_repr(obj):
     try:
         return _short_repr(obj)
-    except:
+    except Exception:  # arbitrary objects: repr() may raise anything
         return '(unrepresentable)'
 
 
@@ -901,9 +889,9 @@ def _short_repr(obj):
                 return obj.__func__.__name__
 
     if isinstance(obj, types.FrameType):
-        return '%s:%s' % (obj.f_code.co_filename, obj.f_lineno)
+        return f'{obj.f_code.co_filename}:{obj.f_lineno}'
     if isinstance(obj, (tuple, list, dict, set)):
-        return '%d items' % len(obj)
+        return f'{len(obj)} items'
     r = repr(obj)
     if len(r) > 40:
         r = r[:23] + '[...]' + r[-12:]
@@ -947,18 +935,18 @@ def _edge_label(source, target, shortnames=True):
     if isinstance(source, types.FunctionType):
         for k in dir(source):
             if target is getattr(source, k):
-                return ' [label="%s",weight=10]' % _quote(k)
+                return f' [label="{_quote(k)}",weight=10]'
     if isinstance(source, dict):
         for k, v in iteritems(source):
             if v is target:
                 if isinstance(k, str) and _is_identifier(k):
-                    return ' [label="%s",weight=2]' % _quote(k)
+                    return f' [label="{_quote(k)}",weight=2]'
                 else:
                     if shortnames:
                         tn = _short_typename(k)
                     else:
                         tn = _long_typename(k)
-                    return ' [label="%s"]' % _quote(tn + "\n" + _safe_repr(k))
+                    return ' [label="{}"]'.format(_quote(tn + "\n" + _safe_repr(k)))
     return ''
 
 

@@ -166,7 +166,7 @@ class _MAX_TREE_LEVEL_class(type):
     MAX_TREE_LEVEL = property(_get_MAX_TREE_LEVEL, _set_MAX_TREE_LEVEL)
 
 
-class cOctree(object, metaclass=_MAX_TREE_LEVEL_class):
+class cOctree(metaclass=_MAX_TREE_LEVEL_class):
     '''
     A octree implementation with the backend in written in C.
 
@@ -184,8 +184,7 @@ class cOctree(object, metaclass=_MAX_TREE_LEVEL_class):
 
     def __init__(self, pos, H=None):
         if environment.verbose >= environment.VERBOSE_TALKY:
-            print(('build a cOctree with %s positions' % (
-                utils.nice_big_num_str(len(pos)))))
+            print(f'build a cOctree with {utils.nice_big_num_str(len(pos))} positions')
             sys.stdout.flush()
         pos = np.asarray(pos, dtype=np.float64)
         if pos.shape[1:] != (3,):
@@ -370,7 +369,7 @@ class cOctree(object, metaclass=_MAX_TREE_LEVEL_class):
         if cond is not None:
             cond = np.asarray(cond, dtype=np.int32)
             if cond.shape != (len(pos),):
-                raise ValueError('Unmatching shape of `cond`: %s!' % (cond.shape,))
+                raise ValueError(f'Unmatching shape of `cond`: {cond.shape}!')
             if cond.base is not None:
                 cond = cond.copy()
             cond = cond.ctypes.data
@@ -461,7 +460,7 @@ class cOctree(object, metaclass=_MAX_TREE_LEVEL_class):
         if cond is not None:
             cond = np.asarray(cond, dtype=np.int32)
             if cond.shape != (len(pos),):
-                raise ValueError('Unmatching shape of `cond`: %s!' % (cond.shape,))
+                raise ValueError(f'Unmatching shape of `cond`: {cond.shape}!')
             if cond.base is not None:
                 cond = cond.copy()
             cond = cond.ctypes.data

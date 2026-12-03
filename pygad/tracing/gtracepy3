@@ -49,7 +49,7 @@ parser.add_argument(
     default=None,
     help="The number of the snapshot to start with (the "
     + "latest one). If there is a file called "
-    + '"%s" in the destination directory,' % restart_filename
+    + f'"{restart_filename}" in the destination directory,'
     + "restart the last run and ignore the start parameter. "
     + "By default it is looked for the highest consecutive "
     + "number in the snapshot filename pattern for which a "
@@ -177,7 +177,7 @@ def find_last_snap(args):
             if num == args.end:
                 snap_fname = os.path.basename(snap_fname)
                 print(
-                    'ERROR: first snapshot "%s"' % snap_fname,
+                    f'ERROR: first snapshot "{snap_fname}"',
                     "does not exist!",
                     file=sys.stderr,
                 )
@@ -186,8 +186,7 @@ def find_last_snap(args):
 
     print(
         "ERROR: did not found last snapshot number in",
-        '[%d,%d] with pattern "%s"!'
-        % (args.end, i_max - 1, os.path.basename(args.name_pattern)),
+        f'[{int(args.end)},{int(i_max - 1)}] with pattern "{os.path.basename(args.name_pattern)}"!',
         file=sys.stderr,
     )
     sys.exit(1)
@@ -198,7 +197,7 @@ def load_snap(snap_num, args, **kwargs):
     snap_nums = (snap_num,) * args.name_pattern.count("%")
     snap_fname = args.name_pattern % snap_nums
     if args.verbose:
-        print('read "%s"' % snap_fname)
+        print(f'read "{snap_fname}"')
         sys.stdout.flush()
     snap = pygad.Snapshot(
         snap_fname,
@@ -244,8 +243,8 @@ def find_struct_of_interest(snap, args, mode, galaxy=None, halo=None):
     )
     if args.verbose:
         print(
-            "[FIND %d HALOS (dm+baryons) with M(low-res)/M <= %.2g; ll=%s]"
-            % (max_halos, args.lowresthreshold, linking_length)
+            f"[FIND {int(max_halos)} HALOS (dm+baryons) with M(low-res)/M <= "
+            f"{args.lowresthreshold:.2g}; ll={linking_length}]"
         )
         sys.stdout.flush()
     halos = pygad.analysis.generate_FoF_catalogue(
@@ -266,8 +265,7 @@ def find_struct_of_interest(snap, args, mode, galaxy=None, halo=None):
         )
         if args.verbose:
             print(
-                '[FIND %d GALAXIES ("stellar halos"); ll=%s]'
-                % (max_halos, linking_length)
+                f'[FIND {int(max_halos)} GALAXIES ("stellar halos"); ll={linking_length}]'
             )
             sys.stdout.flush()
         galaxies = pygad.analysis.generate_FoF_catalogue(
@@ -328,7 +326,7 @@ def find_struct_of_interest(snap, args, mode, galaxy=None, halo=None):
             sys.stdout.flush()
         halo = pygad.analysis.find_most_massive_progenitor(snap, halos, halo)
     else:
-        raise ValueError('Unknown mode "%s" in `find_struct_of_interest`!' % mode)
+        raise ValueError(f'Unknown mode "{mode}" in `find_struct_of_interest`!')
 
     # warn, if not chosen the most massive FoF halo
     if len(halos) > 0 and halo is not halos[0]:
@@ -338,16 +336,16 @@ def find_struct_of_interest(snap, args, mode, galaxy=None, halo=None):
                 n = i
                 break
         if n is None:
-            nth = "none of the %d biggest ones" % len(halos)
+            nth = f"none of the {len(halos)} biggest ones"
         else:
             nth = (
                 "the "
-                + {1: "1st", 2: "2nd", 3: "3rd"}.get(n, "%dth" % n)
+                + {1: "1st", 2: "2nd", 3: "3rd"}.get(n, f"{int(n)}th")
                 + " biggest one!"
             )
         print(
             "WARNING: The most massive galaxy is not in the "
-            + "most massive FoF halo, but %s!" % nth,
+            + f"most massive FoF halo, but {nth}!",
             file=sys.stderr,
         )
 
@@ -372,7 +370,7 @@ def get_halo_and_galaxy(snap, args, R200, M200, center):
         if len(g) < min_N:
             if args.verbose:
                 print(
-                    "galaxy has less than %d " % min_N
+                    f"galaxy has less than {int(min_N)} "
                     + "particles, consider it as not defined"
                 )
             g = None
@@ -381,42 +379,28 @@ def get_halo_and_galaxy(snap, args, R200, M200, center):
             print("done.")
             print()
             print(
-                "halo:     particles: %24s"
-                % pygad.utils.nice_big_num_str(len(h) if h else 0)
+                f"halo:     particles: {pygad.utils.nice_big_num_str(len(h) if h else 0):>24}"
             )
-            print(
-                "=====     M200 = %28s"
-                % (
-                    h["mass"].sum().in_units_of("Msol", subs=snap)
-                    if h
-                    else pygad.UnitArr(0, "Msol")
-                )
+            M200 = (
+                h["mass"].sum().in_units_of("Msol", subs=snap)
+                if h
+                else pygad.UnitArr(0, "Msol")
             )
-            print(
-                "          R200 = %28s"
-                % (
-                    R200.in_units_of("kpc", subs=snap)
-                    if R200
-                    else pygad.UnitArr(0, "kpc")
-                )
-            )
+            print(f"=====     M200 = {M200!s:>28}")
+            R200_str = str(R200.in_units_of('kpc', subs=snap) if R200 else pygad.UnitArr(0, 'kpc'))
+            print(f"          R200 = {R200_str:>28}")
             print()
             print(
-                "galaxy:   particles: %24s"
-                % pygad.utils.nice_big_num_str(len(g) if g else 0)
+                f"galaxy:   particles: {pygad.utils.nice_big_num_str(len(g) if g else 0):>24}"
             )
-            print(
-                "=====     M_stars = %25s"
-                % (
-                    g.stars["mass"].sum().in_units_of("Msol", subs=snap)
-                    if (g and len(g.stars))
-                    else pygad.UnitArr(0, "Msol")
-                )
+            M_stars = (
+                g.stars["mass"].sum().in_units_of("Msol", subs=snap)
+                if (g and len(g.stars))
+                else pygad.UnitArr(0, "Msol")
             )
-            print(
-                "          SFR = %29s"
-                % (g.gas["sfr"].sum() if g else pygad.UnitArr(0, units="Msol yr**-1"))
-            )
+            print(f"=====     M_stars = {M_stars!s:>25}")
+            SFR_str = str(g.gas['sfr'].sum() if g else pygad.UnitArr(0, units='Msol yr**-1'))
+            print(f"          SFR = {SFR_str:>29}")
             print()
 
     return h, g
@@ -449,10 +433,10 @@ def cut_halo_and_gal(snap, center, galaxy, args):
 
 def write_info_1(h, g, args, center, virinfo):
     """Write the first part of the info file."""
-    info_filename = args.destination + ("/info_%03d.txt" % snap_num)
+    info_filename = args.destination + f"/info_{int(snap_num):03}.txt"
     if os.path.exists(info_filename) and not args.overwrite:
         print(
-            'ERROR: file "%s" already ' % info_filename
+            f'ERROR: file "{info_filename}" already '
             + 'exists (consider "--overwrite")!',
             file=sys.stderr,
         )
@@ -461,7 +445,7 @@ def write_info_1(h, g, args, center, virinfo):
     if args.verbose:
         print("start writing info file...")
     with open(info_filename, "w") as f:
-        print("The galaxy is all matter within %.3f x R200" % args.gal_rad, file=f)
+        print(f"The galaxy is all matter within {args.gal_rad:.3f} x R200", file=f)
         print("", file=f)
         print("a:                  ", snap.scale_factor, file=f)
         print("cosmic time:        ", snap.cosmic_time(), file=f)
@@ -519,7 +503,7 @@ def write_info_2(h, g, args, virinfo):
     if args.verbose:
         print("continue writing info file...")
         sys.stdout.flush()
-    info_filename = args.destination + ("/info_%03d.txt" % snap_num)
+    info_filename = args.destination + f"/info_{int(snap_num):03}.txt"
     with open(info_filename, "a") as f:
         redI = pygad.UnitArr(pygad.analysis.reduced_inertia_tensor(g)).flatten()
         print(f"{redI=}")
@@ -600,7 +584,7 @@ def write_info_3(h, g, disc, args):
     if args.verbose:
         print("continue writing info file...")
         sys.stdout.flush()
-    info_filename = args.destination + ("/info_%03d.txt" % snap_num)
+    info_filename = args.destination + f"/info_{int(snap_num):03}.txt"
     with open(info_filename, "a") as f:
         if g:
             print(
@@ -639,7 +623,7 @@ def write_star_form(snap, virinfo, last_snap, last_R200, args):
         ]
 
         if args.verbose:
-            print("  %d new star particles born" % len(new_stars))
+            print(f"  {len(new_stars)} new star particles born")
 
         last_R200_f = float(last_R200)
         this_R200_f = float(virinfo["R200"])
@@ -656,13 +640,13 @@ def write_star_form(snap, virinfo, last_snap, last_R200, args):
         Z = new_stars["metallicity"].view(np.ndarray)
         star_form_filename = args.destination + "/star_form.ascii"
         if args.verbose:
-            print('  write their properties to "%s"...' % star_form_filename)
+            print(f'  write their properties to "{star_form_filename}"...')
             sys.stdout.flush()
         with open(star_form_filename, "a") as f:
             for i in range(len(new_stars)):
                 print(
-                    "%-12d \t %-11.9f \t %-18.5g \t %-10.5g \t %-11.9f"
-                    % (IDs[i], a[i], r_in_kpc[i], r_in_R200[i], Z[i]),
+                    f"{int(IDs[i]):<12d} \t {a[i]:<11.9f} \t {r_in_kpc[i]:<18.5g} \t "
+                    f"{r_in_R200[i]:<10.5g} \t {Z[i]:<11.9f}",
                     file=f,
                 )
 
@@ -670,13 +654,13 @@ def write_star_form(snap, virinfo, last_snap, last_R200, args):
 def write_halo_subsnap(args, snap, cut_R):
     """Write the halo as a new snapshot."""
     if cut_R:
-        cut_filename = args.destination + ("/snap_cut_%03d.gdt" % snap_num)
+        cut_filename = args.destination + f"/snap_cut_{int(snap_num):03}.gdt"
         if args.verbose:
-            print('write cutted region (< {}) to "{}"...'.format(cut_R, cut_filename))
+            print(f'write cutted region (< {cut_R}) to "{cut_filename}"...')
             sys.stdout.flush()
         if os.path.exists(cut_filename) and not args.overwrite:
             print(
-                'ERROR: file "%s" already ' % cut_filename
+                f'ERROR: file "{cut_filename}" already '
                 + 'exists (consider "--overwrite")!',
                 file=sys.stderr,
             )
@@ -759,7 +743,7 @@ if __name__ == "__main__":
     # prepare trace folder
     if not os.path.exists(args.destination):
         if args.verbose:
-            print('create trace folder: "%s"' % args.destination)
+            print(f'create trace folder: "{args.destination}"')
         os.makedirs(args.destination)
     if os.listdir(args.destination):
         print("WARNING: trace is not empty!", file=sys.stderr)
@@ -767,8 +751,8 @@ if __name__ == "__main__":
     restart_filename = args.destination + "/" + restart_filename
     if os.path.exists(restart_filename):
         if args.verbose:
-            print('reading restart file "%s"...' % restart_filename)
-            print("WARNING: ignoring --start=%s!" % args.start)
+            print(f'reading restart file "{restart_filename}"...')
+            print(f"WARNING: ignoring --start={args.start}!")
             sys.stdout.flush()
         with open(restart_filename, "rb") as f:
             last_R200, center, galaxy, halo, old_args, snap_num = pickle.load(f)
@@ -785,7 +769,7 @@ if __name__ == "__main__":
             print("Not matching these old arguments:", file=sys.stderr)
             for arg, value in old_args.items():
                 if new_args[arg] != value:
-                    print("  %-20s %s" % (arg + ":", value), file=sys.stderr)
+                    print(f"  {arg + ':':20} {value}", file=sys.stderr)
             sys.exit(1)
         del old_args, new_args
         args.start = snap_num - args.step
@@ -802,19 +786,18 @@ if __name__ == "__main__":
         star_form_filename = args.destination + "/star_form.ascii"
         if args.verbose:
             print("====================================================")
-            print('prepare star formation file "%s"...' % star_form_filename)
+            print(f'prepare star formation file "{star_form_filename}"...')
             sys.stdout.flush()
         if os.path.exists(star_form_filename) and not args.overwrite:
             print(
-                'ERROR: file "%s" already ' % star_form_filename
+                f'ERROR: file "{star_form_filename}" already '
                 + 'exists (consider "--overwrite")!',
                 file=sys.stderr,
             )
             sys.exit(1)
         with open(star_form_filename, "w") as f:
             print(
-                "%-12s \t %-11s \t %-18s \t %-10s \t %-11s"
-                % ("ID", "a_form", "r [kpc]", "r/R200(a)", "Z"),
+                f"{'ID':12} \t {'a_form':11} \t {'r [kpc]':18} \t {'r/R200(a)':10} \t {'Z':11}",
                 file=f,
             )
 
@@ -830,7 +813,7 @@ if __name__ == "__main__":
         halo, galaxy = find_struct_of_interest(snap, args, mode="first")
         if args.verbose:
             print(
-                "found halo & galaxy of interest in %f sec" % (time.time() - start_time)
+                f"found halo & galaxy of interest in {time.time() - start_time:f} sec"
             )
 
         last_snap = None
@@ -847,7 +830,7 @@ if __name__ == "__main__":
     for snap_num in np.arange(args.start, args.end - 1, -args.step, dtype=np.int32):
         if args.verbose:
             print("====================================================")
-            print("process snapshot #%03d" % snap_num)
+            print(f"process snapshot #{int(snap_num):03}")
             sys.stdout.flush()
 
         if snap_num != args.start or os.path.exists(restart_filename):
@@ -893,15 +876,15 @@ if __name__ == "__main__":
         pygad.gc_full_collect()
 
         if args.verbose:
-            print('writing restart file "%s"...' % restart_filename)
+            print(f'writing restart file "{restart_filename}"...')
             sys.stdout.flush()
         with open(restart_filename, "wb") as f:
             pickle.dump((last_R200, center, galaxy, halo, vars(args), snap_num), f)
 
         if args.verbose:
             print(
-                "all done with snapshot #%03d in " % snap_num
-                + "%f sec" % (time.time() - start_time)
+                f"all done with snapshot #{int(snap_num):03} in "
+                + f"{time.time() - start_time:f} sec"
             )
             start_time = time.time()
             sys.stdout.flush()
@@ -909,7 +892,7 @@ if __name__ == "__main__":
         if time.time() - t_start > pygad.UnitScalar(args.tlimit, "s"):
             if args.verbose:
                 print()
-                print("time limit (%s) exceeded -- stop!" % args.tlimit)
+                print(f"time limit ({args.tlimit}) exceeded -- stop!")
             break
 
     if args.verbose:

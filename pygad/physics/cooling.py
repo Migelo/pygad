@@ -98,7 +98,7 @@ SHORT_ELEMENT_NAME = {v: k for k, v in list(FULL_ELEMENT_NAME.items())}
 SHORT_ELEMENT_NAME['Aluminum'] = 'Al'
 
 
-class Wiersma_CoolingTable(object):
+class Wiersma_CoolingTable:
     '''
     Handle HDF5 cooling tables from Wiersma et al. (2008) as taken from their
     website: http://www.strw.leidenuniv.nl/WSS08/
@@ -124,23 +124,22 @@ class Wiersma_CoolingTable(object):
         if verbose is None:
             verbose = environment.verbose
         if verbose >= environment.VERBOSE_NORMAL:
-            print(('reading cooling tables from "%s"' % self._path))
+            print(f'reading cooling tables from "{self._path}"')
         with h5py.File(self._path, 'r') as f:
             self._note = f['Header/Note'][()][0].decode('ascii')
             self._reference = f['Header/Reference'][()][0].decode('ascii')
             self._version = f['Header/Version'][()][0].decode('ascii')
             if verbose >= environment.VERBOSE_TALKY:
-                print(('  note:       "%s"' % self._note))
-                print(('  reference:  "%s"' % self._reference))
-                print(('  version:    "%s"' % self._version))
+                print(f'  note:       "{self._note}"')
+                print(f'  reference:  "{self._reference}"')
+                print(f'  version:    "{self._version}"')
 
             self._redshift = f['Header/Redshift'][()][0]
 
             spec = f['Header/Species_names'][()]
             self._species = spec.astype('|U10')
             if verbose >= environment.VERBOSE_TALKY:
-                print(('  %2d species: %s' % (len(self._species),
-                                              ', '.join(self._species))))
+                print(f"  {len(self._species):2} species: {', '.join(self._species)}")
 
             if verbose >= environment.VERBOSE_TALKY:
                 print('  reading cooling tables for')
@@ -152,8 +151,8 @@ class Wiersma_CoolingTable(object):
             f['Metal_free/Mean_particle_mass'][()]
             for el in self._species:
                 if verbose >= environment.VERBOSE_TALKY:
-                    print(('    %s...' % el))
-                tbls[el] = f['%s/Net_Cooling' % el][()]
+                    print(f'    {el}...')
+                tbls[el] = f[f'{el}/Net_Cooling'][()]
             if verbose >= environment.VERBOSE_TALKY:
                 print('  reading table bins')
             self._nH_bins = f['Metal_free/Hydrogen_density_bins'][()]
@@ -300,7 +299,7 @@ class Wiersma_CoolingTable(object):
             # additional interpolation for HHe is needed
             Lambda = self._interpolate_fHe(self._noZ_interp, T, nH, fHe)
         else:
-            raise ValueError("Unknown species '%s'" % species)
+            raise ValueError(f"Unknown species '{species}'")
 
         return UnitArr(Lambda, 'erg cm**3 s**-1')
 
@@ -331,12 +330,12 @@ class Wiersma_CoolingTable(object):
         if verbose is None:
             verbose = environment.verbose
         if abs(s.redshift - self.redshift) > 0.01:
-            raise RuntimeError("The snapshot's redshift (z=%0.2f) " % s.redshift +
+            raise RuntimeError(f"The snapshot's redshift (z={s.redshift:0.2f}) " +
                                "does not match the one of the tables " +
-                               "(z=%0.2f)!" % self._redshift)
+                               f"(z={self._redshift:0.2f})!")
         g = s.gas if (len(s.gas) != len(s) or len(s) == 0) else s
         if verbose >= environment.VERBOSE_NORMAL:
-            print(('calculate cooling rates for\n  %s' % g))
+            print(f'calculate cooling rates for\n  {g}')
 
         T = g['temp'].in_units_of('K', subs=s).view(np.ndarray)
         nH = g['nH'].in_units_of('cm**-3', subs=s).view(np.ndarray)
@@ -356,7 +355,7 @@ class Wiersma_CoolingTable(object):
         for species in self._species:
             try:
                 if verbose >= environment.VERBOSE_NORMAL:
-                    print(('  %s...' % species))
+                    print(f'  {species}...')
                 el = SHORT_ELEMENT_NAME[species]
                 solar_abund = \
                     self._solar_mass_frac[np.where(
@@ -365,7 +364,7 @@ class Wiersma_CoolingTable(object):
                     * (g[el] / g['mass']) / solar_abund
                 metal_cool += el_cool
             except ValueError as e:
-                print(("%s: %s" % (type(e).__name__, e.message)))
+                print(f"{type(e).__name__}: {e.message}")
         if verbose >= environment.VERBOSE_NORMAL:
             print('  H+He...')
         hhe_cool = self.get_cooling_for_species('HHe', T, nH, fHe)

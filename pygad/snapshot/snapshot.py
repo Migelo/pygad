@@ -292,7 +292,7 @@ from ..utils import dist
 from . import derived
 
 
-class Snapshot(object):
+class Snapshot:
     '''
     A class holding a Gadget snapshot.
 
@@ -419,7 +419,7 @@ class Snapshot(object):
         s._load_name = {}
         for name, block in list(s._block_avail.items()):
             if s._file_handlers[0]._format == 3 \
-                    and '%-4s' % name not in gadget.std_name_to_HDF5:
+                    and f'{name:4}' not in gadget.std_name_to_HDF5:
                 new_name = name.strip()
             else:
                 new_name = name.strip().lower()
@@ -435,7 +435,7 @@ class Snapshot(object):
             if name != new_name:
                 if environment.verbose >= environment.VERBOSE_TALKY \
                         and new_name.lower() != name.strip().lower():
-                    print('renamed block "%s" to %s' % (name, new_name))
+                    print(f'renamed block "{name}" to {new_name}')
                 del s._block_avail[name]  # blocks should not appear twice
         # now the mass block is named 'mass' for all cases (HDF5 or other)
         s._block_avail['mass'] = [n > 0 for n in s._N_part]
@@ -462,8 +462,7 @@ class Snapshot(object):
         if not os.path.exists(filename):
             filename = base + '.0' + suffix
             if not os.path.exists(filename):
-                raise IOError('Snapshot "%s%s" does not exist!' %
-                              (base, suffix))
+                raise OSError(f'Snapshot "{base}{suffix}" does not exist!')
 
         self._filename = '<none>'
         self._descriptor = 'new'
@@ -726,12 +725,12 @@ class Snapshot(object):
         elif isinstance(mask, np.ndarray) and mask.dtype.kind == 'i':
             # I probably do not want to keep this. Increases backward compability,
             # though.
-            warnings.warn('Consider using the faster boolean masks!')
+            warnings.warn('Consider using the faster boolean masks!', stacklevel=2)
             # is convering into boolean array the best choice?
-            warnings.warn('Indexed snapshot masking does not reorder!')
+            warnings.warn('Indexed snapshot masking does not reorder!', stacklevel=2)
             idx_set = set(mask)
             if len(idx_set) < len(mask):
-                print("WARNING: lost %d" % (len(mask) - len(idx_set)) +
+                print(f"WARNING: lost {int(len(mask) - len(idx_set))}" +
                       " particles in snapshot masking!", file=sys.stderr)
             mask = np.array([(i in idx_set) for i in range(len(base))])
             return SubSnapshot(base, mask)
@@ -741,8 +740,7 @@ class Snapshot(object):
             return SubSnapshot(base, mask[0])
 
         else:
-            raise KeyError('Mask of type %s not understood.' %
-                           type(mask).__name__)
+            raise KeyError(f'Mask of type {type(mask).__name__} not understood.')
 
     def write(self, filename, **kwargs):
         '''
@@ -804,10 +802,7 @@ class Snapshot(object):
         return self.cosmology.cosmic_time(self.redshift)
 
     def __repr__(self):
-        return '<Snap %s; N=%s; z=%.3f>' % (
-            self._descriptor,
-            utils.nice_big_num_str(len(self)),
-            self._root.redshift)
+        return f'<Snap {self._descriptor}; N={utils.nice_big_num_str(len(self))}; z={self._root.redshift:.3f}>'
 
     def fill_derived_rules(self, rules=None, clear_old=False):
         '''
@@ -839,7 +834,7 @@ class Snapshot(object):
         if 'dV' not in rules:
             x = gadget.config.general['vol_def_x']
             if x != '<undefined>':
-                rules['dV'] = '%s / kernel_weighted(gas,%s)' % (x, x)
+                rules['dV'] = f'{x} / kernel_weighted(gas,{x})'
 
         # remove derived blocks that can be loaded
         for name in list(rules.keys()):
@@ -1057,8 +1052,8 @@ class Snapshot(object):
         # Explicitly set attributes (like self.redshift and self.gas), member
         # functions, and properties are already handles before __getattr__ is
         # called, hence, we now have an attribute error:
-        raise AttributeError('%r object has no ' % type(self).__name__ +
-                             'attribute %r' % name)
+        raise AttributeError(f'{type(self).__name__!r} object has no ' +
+                             f'attribute {name!r}')
 
     def __getitem__(self, key):
         # strings are block names
@@ -1070,11 +1065,10 @@ class Snapshot(object):
                 # TODO: don't need to pass it though all the functions...
                 return self._get_block(key)
             elif key in self._root._block_avail:
-                raise KeyError('Block "%s" is not available for all ' % key +
+                raise KeyError(f'Block "{key}" is not available for all ' +
                                'particle types of this (sub-)snapshot.')
             else:
-                raise KeyError('(Sub-)Snapshot %r has no block "%s".' % (
-                    self, key))
+                raise KeyError(f'(Sub-)Snapshot {self!r} has no block "{key}".')
         # postprone the import to here to speed up the access to blocks
         from ..analysis.halo import Halo
         from .masks import SnapMask
@@ -1089,15 +1083,14 @@ class Snapshot(object):
             old = self._blocks.get(key, None)
             if old is None:
                 warnings.warn('Need to load/derive an available blocks before ' +
-                              'overwriting it to some custom value!')
+                              'overwriting it to some custom value!', stacklevel=2)
                 old = self[key]
             from .sim_arr import SimArr
             if not isinstance(value, SimArr):
                 value = SimArr(value, snap=self)
             if value.shape != old.shape:
                 raise RuntimeError('Already existing blocks must not change ' +
-                                   'their shape (here: "%s" with %r)!' % (
-                                       key, old.shape))
+                                   f'their shape (here: "{key}" with {old.shape!r})!')
             value.dependencies.update(old.dependencies)
             value.invalidate_dependencies()
             self._blocks[key] = value
@@ -1116,15 +1109,13 @@ class Snapshot(object):
             except KeyError:
                 pass
         else:
-            raise KeyError('(Sub-)Snapshot %r has no block "%s".' % (
-                self, name))
+            raise KeyError(f'(Sub-)Snapshot {self!r} has no block "{name}".')
 
     # iterate over all available loaded blocks (including custom and derived
     # blocks)
     def __iter__(self):
-        for name, block in self.iter_blocks(present=True, block=True, name=True,
-                                            forthis=True):
-            yield name, block
+        yield from self.iter_blocks(present=True, block=True, name=True,
+                                            forthis=True)
 
     # whether a block of familiy is in the (sub-)snapshot (by name)
     def __contains__(self, el):
@@ -1150,10 +1141,10 @@ class Snapshot(object):
         if not root._file_handlers:
             raise RuntimeError('No file(s) to load from.')
         if name not in root._load_name:
-            raise ValueError("There is no block '%s' to load!" % name)
+            raise ValueError(f"There is no block '{name}' to load!")
 
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('load block %s%s...' % ('"%s" as ' % root._load_name[name]
+            print('load block {}{}...'.format(f'"{root._load_name[name]}" as '
                                           if environment.verbose >= environment.VERBOSE_TALKY else '',
                                           name), end=' ')
             sys.stdout.flush()
@@ -1212,8 +1203,7 @@ class Snapshot(object):
         for trans in root._trans_at_load:
             if name in trans._change:
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print('apply stored %s to block %s...' % (
-                        trans.__class__.__name__, name), end=' ')
+                    print(f'apply stored {trans.__class__.__name__} to block {name}...', end=' ')
                     sys.stdout.flush()
                 trans.apply_to_block(name, host)
                 if environment.verbose >= environment.VERBOSE_NORMAL:
@@ -1254,7 +1244,7 @@ class Snapshot(object):
         '''
         root = self._root
         if name not in root._derive_rule_deps:
-            raise ValueError("There is no block '%s' to derive!" % name)
+            raise ValueError(f"There is no block '{name}' to derive!")
 
         host = self.get_host_subsnap(name)
         rule, deps = root._derive_rule_deps[name]
@@ -1282,7 +1272,7 @@ class Snapshot(object):
                     dep_blocks[dep] = host._host_derive_block(dep, False)
 
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('derive block %s%s...' % (name, ' := "%s"' % rule
+            print('derive block {}{}...'.format(name, f' := "{rule}"'
                                             if environment.verbose >= environment.VERBOSE_TALKY else ''), end=' ')
             sys.stdout.flush()
         block = host.get(
@@ -1323,7 +1313,7 @@ class Snapshot(object):
             raise RuntimeError('Data length does not fit the (sub-)snapshot!')
 
         if name in self._root._block_avail:
-            raise NotImplementedError('Block name "%s" already exists ' % name +
+            raise NotImplementedError(f'Block name "{name}" already exists ' +
                                       'for other parts of the snapshot!\n' +
                                       'Combining is not implemented.')
 
@@ -1359,7 +1349,7 @@ class Snapshot(object):
         elif name in self._root._derive_rule_deps:
             return self._host_derive_block(name)
         else:
-            raise ValueError("These is no block '%s' than can be " % name +
+            raise ValueError(f"These is no block '{name}' than can be " +
                              "loaded or derived!")
 
     def _convert_block_to_physical_units(self, block, name):
@@ -1376,7 +1366,7 @@ class Snapshot(object):
             if environment.verbose >= environment.VERBOSE_TALKY or (
                     environment.verbose >= environment.VERBOSE_NORMAL
                     and name == 'age'):
-                print('convert block %s to physical units...' % name, end=' ')
+                print(f'convert block {name} to physical units...', end=' ')
                 sys.stdout.flush()
             block.convert_to(phys_units, subs=self)
             if environment.verbose >= environment.VERBOSE_TALKY:
@@ -1511,9 +1501,9 @@ class Snapshot(object):
                         namespace[name] = self[name]
                 except KeyError:
                     if not isinstance(el, ast.Attribute):
-                        raise ValueError("A unknown name ('%s') " % name +
+                        raise ValueError(f"A unknown name ('{name}') " +
                                          "appeared in expression for a new" +
-                                         "block: '%s'" % expr)
+                                         f"block: '{expr}'") from None
         res = e.eval(expr, namespace)
         res = res.view(SimArr)
         res._snap = weakref.ref(self)
@@ -1803,7 +1793,7 @@ def _FamilySubSnap(base, fam):
                             specified family.
     '''
     if fam not in gadget.families:
-        raise ValueError('Unknown familiy "%s"!' % fam)
+        raise ValueError(f'Unknown familiy "{fam}"!')
 
     # family sub-snapshot
     family_s = base.SubSnap(gadget.families[fam])

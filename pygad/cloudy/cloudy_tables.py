@@ -48,7 +48,7 @@ def config_ion_table(redshift):
                              ions=iontable.get('ions',[]))
     return iontbl
 
-class IonisationTable(object):
+class IonisationTable:
     '''
     Read in a Cloudy table for fractions of ions and prepare it for interpolation.
 
@@ -82,7 +82,7 @@ class IonisationTable(object):
                  table_pattern='lt<z>f100_i45', flux_factor=1.0,
                  style='Oppenheimer new', nH=None, T=None, ions=None):
         if style not in ['Oppenheimer old', 'Oppenheimer new']:
-            raise ValueError('Unknown style "%s"!' % style)
+            raise ValueError(f'Unknown style "{style}"!')
         self._style = style
 
         if style == 'Oppenheimer old':
@@ -146,8 +146,8 @@ class IonisationTable(object):
         if abs(s.redshift - self._redshift) > 0.01:
             import sys
             print('WARNING: the snapshot\'s redshift ' + \
-                                 '(%.3f) does not match the ' % s.redshift + \
-                                 'table\'s redshift (%.3f)!' % self._redshift, file=sys.stderr)
+                                 f'({s.redshift:.3f}) does not match the ' + \
+                                 f'table\'s redshift ({self._redshift:.3f})!', file=sys.stderr)
         return self.interp_parts(ion, s.get(nH), s.get(T), selfshield, subs=s,
                                  warn_outofbounds=warn_outofbounds)
 
@@ -194,12 +194,11 @@ class IonisationTable(object):
                                 / interpolated from the table.
         '''
         if len(nH) != len(T):
-            raise ValueError('Lengths of nH (%d) and T (%d) do not match!' % (
-                                len(nH),len(T)))
+            raise ValueError(f'Lengths of nH ({len(nH)}) and T ({len(T)}) do not match!')
         if isinstance(ion,str):
             ion = self._ions.index(str(ion))
         if ion<0 or self._table.shape[-1]<=ion:
-            raise ValueError('Ion index (%d) out of bounds!' % ion)
+            raise ValueError(f'Ion index ({int(ion)}) out of bounds!')
         # units of table
         nH = UnitQty(nH, 'cm**-3', subs=subs)
         T  = UnitQty(T , 'K',      subs=subs)
@@ -262,8 +261,7 @@ class IonisationTable(object):
                 import sys
 
                 from .. import utils
-                print('WARNING: %s particles out of bounds!' % \
-                        utils.nice_big_num_str(out_of_bounds), file=sys.stderr)
+                print(f'WARNING: {utils.nice_big_num_str(out_of_bounds)} particles out of bounds!', file=sys.stderr)
         # avoid invalid indices in the following (masking would slow down and be
         # not very readable):
         k_nH[ low_nH  ] = 0
@@ -300,13 +298,13 @@ class IonisationTable(object):
         if self._style == 'Oppenheimer old':
             tbl = np.loadtxt(filename)
             if len(self._nH_vals) * len(self._T_vals) != tbl.shape[0]:
-                raise ValueError("table size (%d) " % tbl.shape[0] +
+                raise ValueError(f"table size ({int(tbl.shape[0])}) " +
                                  "does not match the grid given " +
-                                 "(%dx%d)!" % (len(self._nH_vals),len(self._T_vals)))
+                                 f"({len(self._nH_vals)}x{len(self._T_vals)})!")
             if len(self._ions) != tbl.shape[1]:
-                raise ValueError("table column size (%d) " % tbl.shape[1] +
+                raise ValueError(f"table column size ({int(tbl.shape[1])}) " +
                                  "does not match the number of ions " +
-                                 "(%d)!" % len(self._ions))
+                                 f"({len(self._ions)})!")
             tbl = tbl.reshape( (len(self._nH_vals), len(self._T_vals),
                                 tbl.shape[1]) )
             redshift    = None
@@ -315,12 +313,12 @@ class IonisationTable(object):
             short_ions  = self._ions
         elif self._style == 'Oppenheimer new':
             tbl = np.loadtxt(filename, skiprows=1)
-            with open(filename, 'r') as f:
+            with open(filename) as f:
                 head = f.readline().strip().strip('#')
             head = head.split()
             if len(head)-2!=tbl.shape[1] or head[-2]!='redshift=' or \
                     head[:2]!=['Hdens', 'Temp']:
-                raise ValueError('Head of table "%s" of unexpected format!' % filename)
+                raise ValueError(f'Head of table "{filename}" of unexpected format!')
 
             redshift = float(head[-1])
             ions = head[2:-2]
@@ -335,19 +333,19 @@ class IonisationTable(object):
                         el = short
                         break
                 if el is None:
-                    raise RuntimeError('Short name of "%s[...]" not found!' % abb_el)
+                    raise RuntimeError(f'Short name of "{abb_el}[...]" not found!')
                 short_ions.append(el+' '+state)
 
             try:    # numpy version >=1.9 required
                 nH_vals, cnts = np.unique(tbl[:,0], return_counts=True)
                 if np.any( cnts != cnts[0]) or np.any(tbl[:cnts[0],0]!=tbl[0,0]):
-                    raise RuntimeError('Table "%s" of unexpected format!' % filename)
+                    raise RuntimeError(f'Table "{filename}" of unexpected format!')
                 T_vals,  cnts = np.unique(tbl[:,1], return_counts=True)
                 if np.any(cnts!=cnts[0]) or cnts[0]!=len(nH_vals) or len(cnts)!=len(T_vals):
-                    raise RuntimeError('Table "%s" of unexpected format!' % filename)
+                    raise RuntimeError(f'Table "{filename}" of unexpected format!')
             except RuntimeError as rt:
                 raise rt
-            except:
+            except IndexError:  # empty table
                 nH_vals = np.unique(tbl[:,0])
                 T_vals  = np.unique(tbl[:,1])
             tbl = tbl[:,2:].reshape((len(nH_vals),len(T_vals),len(ions)))
@@ -365,7 +363,7 @@ class IonisationTable(object):
         # check if any table was found
         if len(tables) == 0:
             raise RuntimeError('No Cloudy tables in the given directory ' +
-                               '("%s")!' % self._tabledir)
+                               f'("{self._tabledir}")!')
         # get the two closest tables and interpolate between
         avail_z = np.array( sorted(tables.keys()) )
         i = np.argmin( np.abs( avail_z - self._redshift ) )
@@ -382,7 +380,7 @@ class IonisationTable(object):
             z = z2 if z2 == self._redshift else z1
             if environment.verbose >= environment.VERBOSE_NORMAL:
                 print('load table:')
-                print('  "%s" (z=%.3f)' % (tables[z], z))
+                print(f'  "{tables[z]}" (z={z:.3f})')
             redshift, nH_vals, T_vals, ions, table = \
                     self._read_cloudy_table(tables[z])
             if self._style == 'Oppenheimer new':
@@ -393,8 +391,8 @@ class IonisationTable(object):
         else:
             if environment.verbose >= environment.VERBOSE_NORMAL:
                 print('load tables:')
-                print('  "%s" (z=%.3f)' % (tables[z1], z1))
-                print('  "%s" (z=%.3f)' % (tables[z2], z2))
+                print(f'  "{tables[z1]}" (z={z1:.3f})')
+                print(f'  "{tables[z2]}" (z={z2:.3f})')
             redshift1, nH_vals1, T_vals1, ions1, table1 = \
                     self._read_cloudy_table(tables[z1])
             redshift2, nH_vals2, T_vals2, ions2, table2 = \
@@ -450,14 +448,14 @@ class IonisationTable(object):
                                  extent=[[self._nH_vals.min(),self._nH_vals.max()],
                                          [self._T_vals.min(),self._T_vals.max()]],
                                  cmap=cmap)
-        ax.set_xlabel(r'$\log_{10}(n\ [%s])$' % Unit('cm**-3').latex(),
+        ax.set_xlabel(rf"$\log_{{10}}(n\ [{Unit('cm**-3').latex()}])$",
                       fontsize=fontsize)
-        ax.set_ylabel(r'$\log_{10}(T\ [%s])$' % Unit('K').latex(),
+        ax.set_ylabel(rf"$\log_{{10}}(T\ [{Unit('K').latex()}])$",
                       fontsize=fontsize)
 
         # add a colorbar
         clim = [self._table[:,:,ion].min(), self._table[:,:,ion].max()]
-        cbar = add_cbar(ax, r'$\log_{10}(f_\mathrm{%s})$' % ionname,
+        cbar = add_cbar(ax, rf'$\log_{{10}}(f_\mathrm{{{ionname}}})$',
                         clim=clim, cmap=cmap, fontsize=fontsize,
                         nticks=7)
 

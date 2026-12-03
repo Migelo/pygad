@@ -39,9 +39,9 @@ parser.add_argument('--verbose', '-v', action='store_true',
 def human_readable_size(size, base=1024, suffix='B'):
     for unit in ['','k','M','G','T','P','E','Z']:
         if abs(size) < base:
-            return "%3.1f %s%s" % (size, unit, suffix)
+            return f"{size:3.1f} {unit}{suffix}"
         size /= float(base)
-    return "%.1f %s%s" % (size, 'Y', suffix)
+    return f"{size:.1f} Y{suffix}"
 
 def print_file_info(gfile):
     print('file:')
@@ -65,40 +65,31 @@ def print_time_info(gfile):
             )
     print('time:')
     print('=====')
-    print('  time / scale factor: %.6f' % gfile.header['time'])
-    print('  redshift:            %.6f' % gfile.header['redshift'])
-    print('  universe age:        %6f Gyr' % \
-            cosmology.cosmic_time(gfile.header['redshift']).in_units_of('Gyr'))
-    print('  lookback time:       %6f Gyr' % \
-            cosmology.lookback_time(gfile.header['redshift']).in_units_of('Gyr'))
+    print(f"  time / scale factor: {gfile.header['time']:.6f}")
+    print(f"  redshift:            {gfile.header['redshift']:.6f}")
+    print(f"  universe age:        {cosmology.cosmic_time(gfile.header['redshift']).in_units_of('Gyr'):6f} Gyr")
+    print(f"  lookback time:       {cosmology.lookback_time(gfile.header['redshift']).in_units_of('Gyr'):6f} Gyr")
 
 def print_particle_info(gfile):
     if gfile.header['N_files'] == 1:
         print('particles:')
         print('==========')
         for s in range(6):
-            print('   %d      %11s' % (s,
-                                       pygad.utils.nice_big_num_str(
-                                           gfile.header['N_part'][s])))
-        print('          %12s' % (11*'-'))
-        print('  total   %11s' % pygad.utils.nice_big_num_str(
-                                        sum(gfile.header['N_part'])))
+            print(f"   {int(s)}      {pygad.utils.nice_big_num_str(gfile.header['N_part'][s]):>11}")
+        print(f"          {11 * '-':>12}")
+        print(f"  total   {pygad.utils.nice_big_num_str(sum(gfile.header['N_part'])):>11}")
     else:
-        print('particles: %11s   %12s' % ('this file',
-                                           'all %2d files' %
-                                           gfile.header['N_files']))
+        all_files = f"all {int(gfile.header['N_files']):2d} files"
+        print(f"particles: {'this file':>11}   {all_files:>12}")
         print('==========')
         for s in range(6):
-            print('   %d      %11s    %11s' % (s,
-                                               pygad.utils.nice_big_num_str(
-                                                   gfile.header['N_part'][s]),
-                                               pygad.utils.nice_big_num_str(
-                                                   gfile.header['N_part_all'][s])))
-        print('          %12s   %12s' % (11*'-', 11*'-'))
-        print('  total   %11s    %11s' % (pygad.utils.nice_big_num_str(
-                                            sum(gfile.header['N_part'])),
-                                          pygad.utils.nice_big_num_str(
-                                            sum(gfile.header['N_part_all']))))
+            N = pygad.utils.nice_big_num_str(gfile.header['N_part'][s])
+            N_all = pygad.utils.nice_big_num_str(gfile.header['N_part_all'][s])
+            print(f'   {s}      {N:>11}    {N_all:>11}')
+        print(f"          {11 * '-':>12}   {11 * '-':>12}")
+        N = pygad.utils.nice_big_num_str(sum(gfile.header['N_part']))
+        N_all = pygad.utils.nice_big_num_str(sum(gfile.header['N_part_all']))
+        print(f'  total   {N:>11}    {N_all:>11}')
 
 def print_cosmology_info(gfile):
     cosmology = pygad.physics.FLRWCosmo(
@@ -108,10 +99,10 @@ def print_cosmology_info(gfile):
             )
     print('cosmology:')
     print('==========')
-    print('  h(z)         = %5.3f' % cosmology.h(gfile.header['redshift']))
-    print('  h_0          = %5.3f' % gfile.header['h_0'])
-    print('  Omega_matter = %5.3f' % gfile.header['Omega_m'])
-    print('  Omega_Lambda = %5.3f' % gfile.header['Omega_Lambda'])
+    print(f"  h(z)         = {cosmology.h(gfile.header['redshift']):5.3f}")
+    print(f"  h_0          = {gfile.header['h_0']:5.3f}")
+    print(f"  Omega_matter = {gfile.header['Omega_m']:5.3f}")
+    print(f"  Omega_Lambda = {gfile.header['Omega_Lambda']:5.3f}")
 
 def print_more_header_info(gfile):
     header = gfile.header
@@ -131,10 +122,10 @@ def print_more_header_info(gfile):
             else:
                 print('                      ', end=' ')
             if const_mass[s] != 0:
-                print('%d = %13g [internal mass units]' % (s, const_mass[s]))
+                print(f'{int(s)} = {const_mass[s]:13g} [internal mass units]')
             else:
-                print('%d =      <varying masses>' % s)
-    print('  box size             %g [internal length units]' % header['boxsize'])
+                print(f'{int(s)} =      <varying masses>')
+    print(f"  box size             {header['boxsize']:g} [internal length units]")
     print('  snapshot files      ', header['N_files'])
     print('  star formation      ', ('on' if header['flg_sfr'] else "off"))
     print('  feedback            ', ('on' if header['flg_feedback'] else "off"))
@@ -157,7 +148,7 @@ def print_more_header_info(gfile):
             print('evolved 2nd order LPT ICs')
         elif header['flg_ic_info'] == 6:
             print('normal 2nd order LPT ICs')
-        print('  LPT scaling factor = %s' % header['lpt_scalingfactor'])
+        print(f"  LPT scaling factor = {header['lpt_scalingfactor']}")
 
 def print_block_info(gfile):
     infos = gfile.infos()
@@ -204,10 +195,10 @@ if __name__ == '__main__':
     import sys
 
     if not os.path.exists(args.file):
-        print('File "%s" does not exist.' % args.file, file=sys.stderr)
+        print(f'File "{args.file}" does not exist.', file=sys.stderr)
         sys.exit(1)
     if not os.path.isfile(args.file) or not os.access(args.file, os.R_OK):
-        print('"%s" is not an accessable file.' % args.file, file=sys.stderr)
+        print(f'"{args.file}" is not an accessable file.', file=sys.stderr)
         sys.exit(2)
 
     # Don't waste time on importing this module, if something of the upper part
@@ -218,13 +209,13 @@ if __name__ == '__main__':
         print('imported pygad', pygad.__version__)
     h5py = pygad.environment.secure_get_h5py()
 
-    if args.verbose: print('read file information of "%s"...' % args.file)
+    if args.verbose: print(f'read file information of "{args.file}"...')
 
     # unclear blocks are appropiately indicated in the blocks section -- no need
     # for exceptions or warnings
     gfile = pygad.gadget.FileReader(args.file, unclear_blocks='ignore')
 
-    print('Gadget format %d file "%s"' % (gfile.format, gfile.filename))
+    print(f'Gadget format {int(gfile.format)} file "{gfile.filename}"')
 
     if args.general or args.all:
         print()

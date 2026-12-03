@@ -104,7 +104,7 @@ def profile_from_map(m, extent, av=None, Nbins=None, reduction='sum',
         if reduction in ['sum', 'mean', 'median', 'std']:
             red_func = getattr(np, reduction)
         else:
-            raise ValueError("Unknown reduction method '%s'!" % reduction)
+            raise ValueError(f"Unknown reduction method '{reduction}'!")
         profile = [ red_func(m[idx==i]) for i in range(1,Nbins+1) ]
     else:
         if reduction == 'mean':
@@ -113,9 +113,9 @@ def profile_from_map(m, extent, av=None, Nbins=None, reduction='sum',
             red_func = lambda q,a: weighted_percentile(q,[50],weights=a)[0]
         elif reduction in ['sum', 'mean', 'median', 'std']:
             raise ValueError("Cannot use weights with reduction method "
-                             "'%s'!" % reduction)
+                             f"'{reduction}'!")
         else:
-            raise ValueError("Unknown reduction method '%s'!" % reduction)
+            raise ValueError(f"Unknown reduction method '{reduction}'!")
         profile = [ red_func(m[idx==i],av[idx==i]) for i in range(1,Nbins+1) ]
     profile = UnitArr(profile, m.units)
 

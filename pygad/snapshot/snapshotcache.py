@@ -10,6 +10,13 @@ from PIL import Image
 import pygad as pg  # use absolute package loading
 
 from .. import environment
+from ..units import UnitError
+
+# What reading a (possibly missing, truncated or stale) cache / info file via
+# SnapshotProperty._read_info_file can raise: I/O errors, an empty value
+# (IndexError) or unknown units (UnitError). Malformed numbers (ValueError)
+# are already skipped line by line.
+_INFO_FILE_ERRORS = (OSError, IndexError, UnitError)
 
 __all__ = ["SnapshotCache", "SnapshotProperty"]
 
@@ -313,8 +320,8 @@ class SnapshotCache:
         else:
             gx = self.__galaxy_all
             if value not in pg.gadget.families:
-                raise ValueError('unknown galaxy family "%s"; valid families '
-                                 'are: %s' % (value, ', '.join(
+                raise ValueError('unknown galaxy family "{}"; valid families '
+                                 'are: {}'.format(value, ', '.join(
                                      sorted(pg.gadget.families))))
             self.__galaxy = getattr(gx, str(value))
 
@@ -451,7 +458,7 @@ class SnapshotCache:
             self.__halo_properties._read_info_file(self.__get_halo_filename())
             self.__gx_properties._read_info_file(self.__get_gx_filename())
             return True
-        except Exception:
+        except _INFO_FILE_ERRORS:
             return False
 
 
@@ -461,7 +468,7 @@ class SnapshotCache:
         filename = self.__data_file
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
             print("*********************************************")
-            print(("loading snapshot " + filename + "..."))
+            print("loading snapshot " + filename + "...")
             print("*********************************************")
         #snapshot = pg.Snap(filename, load_double_prec=True)
         snapshot = pg.Snapshot(filename, load_double_prec=True, H_neutral_only=H_neutral_only)
@@ -499,7 +506,8 @@ class SnapshotCache:
                 self.halo_properties.load_binary_properties()
                 self.gx_properties.load_binary_properties()
                 self.profile_properties.load_binary_properties()
-        except Exception:
+        except _INFO_FILE_ERRORS + (KeyError, ValueError):
+            # no usable cache (or one missing properties): process from scratch
             halo = None
             gx = None
             if not findgxfast:
@@ -654,7 +662,7 @@ class SnapshotCache:
             if len(script_file) > 3 and script_file[:-3].lower() != '.py':
                 filename = filename + '.py'
             try:
-                with open(filename, 'r') as myfile:
+                with open(filename) as myfile:
                     command_str = ''
                     ignore = True
                     intent = ''
@@ -686,7 +694,7 @@ class SnapshotCache:
                         if not ignore and line != "":
                             command_str += intent + line
                     myfile.close()
-            except Exception as e:
+            except (OSError, UnicodeDecodeError) as e:
                 print('*** error loading script ', filename)
                 print(e)
 
@@ -780,7 +788,7 @@ class SnapshotCache:
 
         if not os.path.exists(self.__destination):
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print('create profle folder: "%s"' % self.__destination)
+                print(f'create profle folder: "{self.__destination}"')
             os.makedirs(self.__destination)
         if os.listdir(self.__destination):
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
@@ -789,7 +797,7 @@ class SnapshotCache:
         self.__profile = profile_name
         try:
             self.__profile_properties._read_info_file(self.__get_profile_filename())
-        except Exception:
+        except _INFO_FILE_ERRORS:
             # set default profile values
             self.__profile_properties = SnapshotProperty()
             self.__profile_properties.append("date-created", '"' + time.asctime(time.localtime(time.time())) + '"')
@@ -1206,7 +1214,7 @@ class SnapshotCache:
                 return s[shrink_on]
             else:
                 raise ValueError('`shrink_on` must be a family name or a list ' + \
-                                 'of particle types, but was: %s' % (shrink_on,))
+                                 f'of particle types, but was: {shrink_on}')
 
         def FoF_exclude(h, s, threshold=1e-2):
             if 'lowres_threshold' in self.__profile_properties:
@@ -1237,7 +1245,7 @@ class SnapshotCache:
                 if mode == 'auto':
                     mode = 'FoF'
                 else:
-                    raise IOError('Could not read/find the info file (gx.info)!')
+                    raise OSError('Could not read/find the info file (gx.info)!')
             else:
                 if mode == 'auto':
                     mode = 'info'
@@ -1330,7 +1338,7 @@ class SnapshotCache:
             else:
                 center = None
         else:
-            raise ValueError('Unkown mode "%s"!' % mode)
+            raise ValueError(f'Unkown mode "{mode}"!')
 
         # center in space
         if center is None:
@@ -1376,7 +1384,7 @@ class SnapshotCache:
             s.orientate_at(s, mode, qty=qty, total=True)
         else:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print('at red. inertia tensor of the baryons within %.3f*R200' % gal_R200)
+                print(f'at red. inertia tensor of the baryons within {gal_R200:.3f}*R200')
             pg.analysis.orientate_at(s[pg.BallMask(gal_R200 * R200, sph_overlap=False)].baryons,
                          'red I',
                          total=True
@@ -1482,7 +1490,7 @@ class SnapshotCache:
         snap = self.__snapshot
         stars = snap.root.stars
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print('reading the star formation information from %s...' % fname)
+            print(f'reading the star formation information from {fname}...')
         # prepare the type of data
         if dtypes is None:
             dtypes = [('ID', np.uint64), ('aform', float), ('rform', float),
@@ -1511,7 +1519,7 @@ class SnapshotCache:
             missing = np.setdiff1d(stars['ID'], SFI_IDs, assume_unique=False)
             if fill_undefined_nan:
                 if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                    print('WARNING: There are %d stellar IDs missing ' % len(missing) + \
+                    print(f'WARNING: There are {len(missing)} stellar IDs missing ' + \
                       'in the formation file! Fill them with NaN\'s.')
                 add = np.array([(ID,) + (np.NaN,) * (len(dtypes) - 1) for ID in missing],
                                dtype=dtypes)
@@ -1520,18 +1528,17 @@ class SnapshotCache:
                 SFI_IDs = SFI['ID']
             else:
                 raise RuntimeError('Some stars do not have a match in the ' + \
-                                   'formation file "%s" (missing: %d)!' % (fname, len(missing))
+                                   f'formation file "{fname}" (missing: {len(missing)})!'
                                    )
             toomany = np.setdiff1d(SFI_IDs, stars['ID'], assume_unique=False)
             if len(toomany):
                 raise RuntimeError('Some formation file IDs do not have a match in ' + \
-                                   'the snapshot (missing: %d)!' % (
-                                       len(toomany))
+                                   f'the snapshot (missing: {len(toomany)})!'
                                    )
 
             if len(SFI) != len(stars):
-                raise RuntimeError('Different number of stars in snapshot (%d) ' + \
-                                   'and the formation file (%d)!' % (len(stars), len(SFI)))
+                raise RuntimeError(f'Different number of stars in snapshot ({len(stars)}) '
+                                   f'and the formation file ({len(SFI)})!')
 
             # adding the data as blocks
             sfiididx = np.argsort(SFI_IDs)
@@ -1540,8 +1547,7 @@ class SnapshotCache:
                 if name == 'ID':
                     continue
                 if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                    print('adding the new block "%s" (units:%s, type:%s)...' % (
-                        name, units.get(name, None), dtypes[name]))
+                    print(f'adding the new block "{name}" (units:{units.get(name, None)}, type:{dtypes[name]})...')
                 stars[name] = pg.UnitArr(np.empty(len(stars)),
                                          dtype=dtypes[name],
                                          units=units.get(name, None))
@@ -1635,7 +1641,7 @@ class SnapshotCache:
                                           np.ndarray leaving event,          \
                                           np.ndarray of traced being out,     >  n times
                                           np.ndarray of re-entering,         /
-                                          events of leaving + out,          \  depending
+                                          events of leaving + out,          \\  depending
                                           forming a star, or                 > on type or
                                           leaving + out + forming a stars,  / just nothing
                                         ]
@@ -1643,7 +1649,7 @@ class SnapshotCache:
             '''
             filename = os.path.expanduser(filename)
             if pg.environment.verbose >= pg.environment.VERBOSE_TALKY:
-                print('read gas trace file "%s"...' % filename)
+                print(f'read gas trace file "{filename}"...')
                 sys.stdout.flush()
             import pickle as pickle
             with open(filename, 'rb') as f:
@@ -1720,7 +1726,7 @@ class SnapshotCache:
                                ('jz_at_last_infall', 'jz_at_infall'),
                                ('T_at_last_infall', 'T_at_infall')]:
                 if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                    print('  "%s"' % last)
+                    print(f'  "{last}"')
                 gas[last] = pg.UnitArr(np.empty(len(gas), dtype=gas[alle].dtype),
                                        units=gas[alle].units)
                 gas[last][~trmask] = invalid
@@ -1738,7 +1744,7 @@ class SnapshotCache:
                                ('jz_at_last_ejection', 'jz_at_ejection'),
                                ('T_at_last_ejection', 'T_at_ejection')]:
                 if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                    print('  "%s"' % last)
+                    print(f'  "{last}"')
                 gas[last] = pg.UnitArr(np.empty(len(gas), dtype=gas[alle].dtype),
                                        units=gas[alle].units)
                 gas[last][~trmask] = invalid
@@ -1750,7 +1756,7 @@ class SnapshotCache:
         def add_block(name, block):
             if name in add_blocks:
                 if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                    print('  "%s"' % name)
+                    print(f'  "{name}"')
                 gas[name] = block
             return
 
@@ -1809,7 +1815,7 @@ class SnapshotCache:
         if isinstance(data, str):
             filename = data
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print('reading the gas trace information from %s...' % filename)
+                print(f'reading the gas trace information from {filename}...')
             tr = read_traced_gas(data)
         else:
             filename = '<given data>'
@@ -1837,16 +1843,14 @@ class SnapshotCache:
         if pg.environment.verbose >= pg.environment.VERBOSE_TALKY:
             print('test IDs and find matching IDs...')
         if len(set(data.keys()) - set(gas['ID'])) > 0:
-            raise RuntimeError('Traced gas IDs in "%s" have ' % filename +
-                               '%s ' % pg.utils.nice_big_num_str(len(
-                set(data.keys()) - set(gas['ID']))) +
+            raise RuntimeError(f'Traced gas IDs in "{filename}" have ' +
+                               f"{pg.utils.nice_big_num_str(len(set(data.keys()) - set(gas['ID'])))} " +
                                'elements that are not in the snapshot!')
         tracedIDs = (set(data.keys()) & set(gas['ID']))
 
         trmask = np.array([(ID in tracedIDs) for ID in gas['ID']], dtype=bool)
         if pg.environment.verbose >= pg.environment.VERBOSE_TALKY:
-            print('  found %s (of %s)' % (pg.utils.nice_big_num_str(len(tracedIDs)),
-                                          pg.utils.nice_big_num_str(len(data))), end=' ')
+            print(f'  found {pg.utils.nice_big_num_str(len(tracedIDs))} (of {pg.utils.nice_big_num_str(len(data))})', end=' ')
             print('traced IDs that are in the snapshot')
 
         if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
@@ -2108,7 +2112,8 @@ class SnapshotProperty(dict):
                 data = io.BytesIO(fin.read())
                 fin.close()
                 return data
-        except Exception:
+        except (KeyError, TypeError, IndexError, OSError):
+            # no such property, not a binary ('$...') one, or file missing
             pass
 
         return None
@@ -2142,7 +2147,7 @@ class SnapshotProperty(dict):
         self.__info_filename = info_filename
         self.clear()
         info = self
-        with open(os.path.expanduser(info_filename), 'r') as finfo:
+        with open(os.path.expanduser(info_filename)) as finfo:
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
                 print("*********************************************")
                 print("reading SnapshotProperty from file ", info_filename)
@@ -2153,7 +2158,7 @@ class SnapshotProperty(dict):
                     if len(cols) > 1:  # otherwise no value given, avoid ValueError
                         name = cols[0].strip()
                         value = cols[1].strip()
-                        blocks = re.findall('\[(.*?)\]', value)
+                        blocks = re.findall(r'\[(.*?)\]', value)
                         if len(blocks) == 1:
                             valuelist = len(value.rsplit('[')[0].strip()) == 0
                         else:
@@ -2182,9 +2187,9 @@ class SnapshotProperty(dict):
                             value = pg.UnitArr([float(s.strip(', ')) for s in blocks[0].split()],
                                             units=None if blocks[1] == 'None' else blocks[1])
                         if name in info:
-                            print('WARNING: "%s" occures ' % name + \
+                            print(f'WARNING: "{name}" occures ' + \
                                   'multiple times in info file ' + \
-                                  '"%s"! First one used.' % info_filename, file=sys.stderr)
+                                  f'"{info_filename}"! First one used.', file=sys.stderr)
                         info[name] = value
                 except ValueError:
                     continue  # ignore error continue loading

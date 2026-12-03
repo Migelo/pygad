@@ -155,7 +155,7 @@ def gridbin(pnts, qty=None, bins=50, extent=None, normed=False, stats=None,
     '''
     known_stats = ['count', 'sum', 'mean', 'median']
     if isinstance(stats, str) and stats not in known_stats:
-        raise ValueError('Unknown statistic. Choose from: %s' % known_stats)
+        raise ValueError(f'Unknown statistic. Choose from: {known_stats}')
     pnts = np.asanyarray(pnts)
     if len(pnts.shape) != 2:
         raise ValueError('The points array has to have shape (N,D)!')
@@ -187,8 +187,8 @@ def gridbin(pnts, qty=None, bins=50, extent=None, normed=False, stats=None,
                 gridded.units = UnitArr._ufunc_registry[ufunc](qty)
             else:
                 import warnings
-                warnings.warn('Operation \'%s\' on units is ' % stats.__name__ + \
-                              '*not* defined! Return normal numpy array.')
+                warnings.warn(f'Operation \'{stats.__name__}\' on units is ' + \
+                              '*not* defined! Return normal numpy array.', stacklevel=2)
                 gridded = gridded.view(np.ndarray)
 
     if normed:
@@ -305,7 +305,7 @@ class Map(UnitArr):
 
         # ignore all future warnings
         simplefilter(action='ignore', category=FutureWarning)
-        item = super(Map, self).__getitem__(key)
+        item = super().__getitem__(key)
         # the warning: FutureWarning: Using a non-tuple sequence for multidimensional indexing is deprecated; use `arr[tuple(seq)]` instead of `arr[seq]`. In the future this will be interpreted as an array index, `arr[np.array(seq)]`, which will result either in an error or a different result.
         # is handles by pagad in the following code
         if item.ndim != self.ndim:
@@ -318,7 +318,7 @@ class Map(UnitArr):
                 # TODO: how to handle np.newaxis/None?
                 if not isinstance(key, (slice, tuple, list, np.ndarray)):
                     raise NotImplementedError("key/index is not of type 'tuple',"
-                                              " but '%s'" % type(key))
+                                              f" but '{type(key)}'")
                 take = [isinstance(s, (slice, tuple, list, np.ndarray)) for s in key] + \
                        [True] * (self.ndim - len(key))
                 item._extent = self._extent[take]
@@ -326,15 +326,15 @@ class Map(UnitArr):
 
     def __repr__(self):
         r = self.view(UnitArr).__repr__(val='')
-        r = r.replace('UnitArr(,', '<Map at 0x%x;' % id(self))
-        r = r[:-1] + ', Npx=%s>' % (self.Npx,)
+        r = r.replace('UnitArr(,', f'<Map at 0x{id(self):x};')
+        r = r[:-1] + f', Npx={self.Npx}>'
         # V = self.vol_tot()
         # r = r[:-1] + ', V=%g %s>' % (V, V.units)
         return r
 
     def __str__(self):
         s = self.view(UnitArr).__str__()
-        s += ' (Npx=%s)' % (self.Npx,)
+        s += f' (Npx={self.Npx})'
         return s
 
     @property

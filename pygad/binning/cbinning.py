@@ -136,14 +136,12 @@ def SPH_to_3Dgrid(s, qty, extent, Npx, kernel=None, dV='dV', hsml='hsml',
     if res.max()/res.min() > 5:
         import sys
         print('WARNING: 3D grid has very uneven ratio of ' +
-              'smallest to largest resolution (ratio %.2g)!' % (
-                  res.max()/res.min()), file=sys.stderr)
+              f'smallest to largest resolution (ratio {res.max() / res.min():.2g})!', file=sys.stderr)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('create a %d x %d x %d' % tuple(Npx), end=' ')
-        print('SPH-grid (%.4g x %.4g x %.4g' %
-              tuple(extent[:, 1]-extent[:, 0]), end=' ')
-        print('%s)...' % extent.units)
+        print('create a {:d} x {:d} x {:d}'.format(*(int(n) for n in Npx)), end=' ')
+        print('SPH-grid ({:.4g} x {:.4g} x {:.4g}'.format(*tuple(extent[:, 1]-extent[:, 0])), end=' ')
+        print(f'{extent.units})...')
 
     # prepare (sub-)snapshot
     if isinstance(qty, str):
@@ -255,7 +253,7 @@ def SPH_to_2Dgrid(s, qty, extent, Npx, xaxis=0, yaxis=1, kernel=None, dV='dV',
     # prepare arguments
     zaxis = (set([0, 1, 2]) - set([xaxis, yaxis])).pop()
     if set([xaxis, yaxis, zaxis]) != set([0, 1, 2]):
-        raise ValueError('Illdefined axes (x=%s, y=%s)!' % (xaxis, yaxis))
+        raise ValueError(f'Illdefined axes (x={xaxis}, y={yaxis})!')
     extent, Npx, res = grid_props(extent=extent, Npx=Npx, dim=2)
     extent = UnitQty(extent, s['pos'].units, subs=s)
     res = UnitQty(res, s['pos'].units, subs=s)
@@ -265,14 +263,12 @@ def SPH_to_2Dgrid(s, qty, extent, Npx, xaxis=0, yaxis=1, kernel=None, dV='dV',
     if res.max()/res.min() > 5:
         import sys
         print('WARNING: 2D grid has very uneven ratio of ' +
-              'smallest to largest resolution (ratio %.2g)' % (
-                  res.max()/res.min()), file=sys.stderr)
+              f'smallest to largest resolution (ratio {res.max() / res.min():.2g})', file=sys.stderr)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('create a %d x %d' % tuple(Npx), end=' ')
-        print('SPH-grid (%.4g x %.4g' %
-              tuple(extent[:, 1]-extent[:, 0]), end=' ')
-        print('%s)...' % extent.units)
+        print('create a {:d} x {:d}'.format(*(int(n) for n in Npx)), end=' ')
+        print('SPH-grid ({:.4g} x {:.4g}'.format(*tuple(extent[:, 1]-extent[:, 0])), end=' ')
+        print(f'{extent.units})...')
 
     # prepare (sub-)snapshot
     if isinstance(qty, str):
@@ -387,7 +383,7 @@ def SPH_3D_to_line(s, qty, los, extent, Npx, xaxis=0, yaxis=1, kernel=None,
     # prepare arguments
     zaxis = (set([0, 1, 2]) - set([xaxis, yaxis])).pop()
     if set([xaxis, yaxis, zaxis]) != set([0, 1, 2]):
-        raise ValueError('Illdefined axes (x=%s, y=%s)!' % (xaxis, yaxis))
+        raise ValueError(f'Illdefined axes (x={xaxis}, y={yaxis})!')
     extent = UnitQty(extent, s['pos'].units, subs=s).reshape([1, 2])
     extent, Npx, res = grid_props(extent=extent, Npx=Npx, dim=1)
     extent = UnitQty(extent, s['pos'].units, subs=s)
@@ -400,9 +396,8 @@ def SPH_3D_to_line(s, qty, los, extent, Npx, xaxis=0, yaxis=1, kernel=None,
         kernel = gadget.general['kernel']
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('create a SPH-line with %d bins' % Npx, end=' ')
-        print('(length %.4g %s)...' %
-              (extent[0, 1]-extent[0, 0], extent.units))
+        print(f'create a SPH-line with {int(Npx)} bins', end=' ')
+        print(f'(length {extent[0, 1]-extent[0, 0]:.4g} {extent.units})...')
 
     # prepare (sub-)snapshot
     if isinstance(qty, str):
@@ -513,7 +508,7 @@ def SPH_to_2Dgrid_by_particle(s, qty, extent, Npx, reduction, xaxis=0, yaxis=1,
     # prepare arguments
     zaxis = (set([0, 1, 2]) - set([xaxis, yaxis])).pop()
     if set([xaxis, yaxis, zaxis]) != set([0, 1, 2]):
-        raise ValueError('Illdefined axes (x=%s, y=%s)!' % (xaxis, yaxis))
+        raise ValueError(f'Illdefined axes (x={xaxis}, y={yaxis})!')
     extent, Npx, res = grid_props(extent=extent, Npx=Npx, dim=2)
     extent = UnitQty(extent, s['pos'].units, subs=s)
     res = UnitQty(res, s['pos'].units, subs=s)
@@ -523,14 +518,12 @@ def SPH_to_2Dgrid_by_particle(s, qty, extent, Npx, reduction, xaxis=0, yaxis=1,
     if res.max()/res.min() > 5:
         import sys
         print('WARNING: 2D grid has very uneven ratio of ' +
-              'smallest to largest resolution (ratio %.2g)' % (
-                  res.max()/res.min()), file=sys.stderr)
+              f'smallest to largest resolution (ratio {res.max() / res.min():.2g})', file=sys.stderr)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('create a particle %d x %d' % tuple(Npx), end=' ')
-        print('SPH-grid (%.4g x %.4g' %
-              tuple(extent[:, 1]-extent[:, 0]), end=' ')
-        print('%s) (reduction="%s")...' % (extent.units, reduction))
+        print('create a particle {:d} x {:d}'.format(*(int(n) for n in Npx)), end=' ')
+        print('SPH-grid ({:.4g} x {:.4g}'.format(*tuple(extent[:, 1]-extent[:, 0])), end=' ')
+        print(f'{extent.units}) (reduction="{reduction}")...')
 
     # prepare (sub-)snapshot
     if isinstance(qty, str):
@@ -597,7 +590,7 @@ def SPH_to_2Dgrid_by_particle(s, qty, extent, Npx, reduction, xaxis=0, yaxis=1,
     elif reduction == 'stddev':
         bin_sph_reduction = C.cpygad.bin_sph_proj_stddev
     else:
-        raise ValueError("Unknown reduction method '%s'!" % reduction)
+        raise ValueError(f"Unknown reduction method '{reduction}'!")
 
     bin_sph_reduction(C.c_size_t(len(sub)),
                       C.c_void_p(pos.ctypes.data),

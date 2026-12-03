@@ -97,7 +97,7 @@ def find_octant(pos, ref):
     return res
 
 
-class OctNode(object):
+class OctNode:
     '''
     Class for an octree node.
 
@@ -134,9 +134,9 @@ class OctNode(object):
 
     def __repr__(self):
         re = 'OctNode('
-        re += 'center=[%.4g,%.4g,%.4g]' % tuple(coord for coord in self.center)
-        re += ', side=%.4g' % self.side
-        re += ', depth=%d' % self.depth
+        re += 'center=[{:.4g},{:.4g},{:.4g}]'.format(*tuple(coord for coord in self.center))
+        re += f', side={self.side:.4g}'
+        re += f', depth={int(self.depth)}'
         if self.is_leaf:
             re += ', leaf'
         else:
@@ -252,8 +252,7 @@ def Octree(pos_data, idx=None, center=None, world_size=None):
         return Octree(s['pos'], center=[bz / 2.] * 3, world_size=bz)
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print(('build a Octree with %s positions' % (
-            utils.nice_big_num_str(len(s)))))
+        print(f'build a Octree with {utils.nice_big_num_str(len(s))} positions')
         sys.stdout.flush()
 
     if center is None:
@@ -264,7 +263,7 @@ def Octree(pos_data, idx=None, center=None, world_size=None):
     if world_size is None:
         try:
             world_size = 1.001 * np.ptp(pos_data, axis=0).max()
-        except:
+        except TypeError:  # pos_data not array-like as is
             world_size = 1.001 * np.ptp(np.array(pos_data), axis=0).max()
 
     if isinstance(pos_data, UnitArr):
@@ -449,7 +448,7 @@ def del_quantity(node, name):
     delattr(node, name)
 
 
-class populate_center_of_mass(object):
+class populate_center_of_mass:
     '''
     A callable that can be passed to 'apply_on' in order to populate the tree with
     center of mass (attribute 'com') and total mass (attribute 'mass')
@@ -482,12 +481,12 @@ class populate_center_of_mass(object):
                 if child is not None:
                     r[o] = child[0]
                     m[o] = child[1]
-        setattr(node, 'mass', m.sum())
-        setattr(node, 'com', (m * r.T).sum(axis=1) / node.mass)
+        node.mass = m.sum()
+        node.com = (m * r.T).sum(axis=1) / node.mass
         return node.com, node.mass
 
 
-class delete_where_too_many_heavy_particles(object):
+class delete_where_too_many_heavy_particles:
     '''
     A callable that can be passed to 'apply_on' in order to delete all tree leaves
     where the fraction of low resolution-particles is too high.

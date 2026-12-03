@@ -60,7 +60,7 @@ Traceback (most recent call last):
 ...
 pygad.units.units.UnitError: "Undefined symbol: 'N'"
 >>> pc = define('pc', 3.08568e+16*m)
->>> Msol = define('Msol', 1.989e30*kg, latex=r'M_\odot')
+>>> Msol = define('Msol', 1.989e30*kg, latex=r'M_\\odot')
 >>> (Msol/pc**2).latex()
 'M_\\\\odot\\\\,\\\\mathrm{pc}^{-2}'
 
@@ -97,7 +97,7 @@ from configparser import ConfigParser
 from fractions import Fraction
 from keyword import iskeyword
 from numbers import Number
-from os import path
+from pathlib import Path
 
 import numpy
 
@@ -118,7 +118,7 @@ class UnitError(Exception):
     def __str__(self):
         return repr(self.msg)
 
-class _UnitClass(object):
+class _UnitClass:
     '''
     Implementation of a unit class. Should not be instantiated directly, but via
     the factory function 'Unit'.
@@ -151,20 +151,20 @@ class _UnitClass(object):
 
     def _as_string(self):
         if self._scale != 1 or not self._composition:
-            s = '%g ' % (self._scale)
+            s = f'{self._scale:g} '
         else:
             s = ''
         comp_sort = sorted(self._composition, key=lambda x: x[0])
-        s += ' '.join('%s**%s'%(u,p) if p!=1 else u for u,p in comp_sort)
+        s += ' '.join(f'{u}**{p}' if p!=1 else u for u,p in comp_sort)
         return s.strip()
 
     def __str__(self):
         if self == 0:
             return 'base unit'
-        return '[%s]' % self._as_string()
+        return f'[{self._as_string()}]'
 
     def __repr__(self):
-        return 'Unit("%s")' % self._as_string()
+        return f'Unit("{self._as_string()}")'
 
     def latex(self):
         '''
@@ -186,9 +186,9 @@ class _UnitClass(object):
             if u in _unit_latex:
                 s += _unit_latex[u]
             else:
-                s += r'\mathrm{%s}' % u
+                s += rf'\mathrm{{{u}}}'
             if p != 1:
-                s += r'^{%d}' % p
+                s += rf'^{{{int(p)}}}'
             s += r'\,'
         return s.rstrip(r'\,')
 
@@ -385,13 +385,13 @@ class _UnitClass(object):
             else:
                 return float(self.substitute(subs)/other.substitute(subs))
         except UnitError:
-            raise UnitError('Units %s and %s are not convertable!' % (self, other))
+            raise UnitError(f'Units {self} and {other} are not convertable!') from None
 
 _unit_definitions = {}
 _unit_latex = {}
 
 def define(name, u=None, latex=None, allow_redef=True, warn=True):
-    '''
+    r'''
     Define a new unit.
 
     Args:
@@ -412,10 +412,9 @@ def define(name, u=None, latex=None, allow_redef=True, warn=True):
         unit (Unit):    The newly defined unit.
     '''
     if iskeyword(name) or name in math.__dict__:
-        raise UnitError('"%s" is a keyword or a function or constant from math!'
-                % name)
+        raise UnitError(f'"{name}" is a keyword or a function or constant from math!')
     elif not re.match(r"^[_a-zA-Z][_a-zA-Z0-9]*$", name):
-        raise UnitError('"%s" is not a valid name!' % name)
+        raise UnitError(f'"{name}" is not a valid name!')
 
     if u is None:
         u = _UnitClass(0, [])
@@ -425,9 +424,9 @@ def define(name, u=None, latex=None, allow_redef=True, warn=True):
         if allow_redef:
             if warn and _unit_definitions[name] != u:
                 print('WARNING: Changing definition of ' + \
-                        '"%s": %s -> %s)!' % (name, _unit_definitions[name], u), file=sys.stderr)
+                        f'"{name}": {_unit_definitions[name]} -> {u})!', file=sys.stderr)
         else:
-            raise UnitError('There is already a unit defined as "%s"!' % name)
+            raise UnitError(f'There is already a unit defined as "{name}"!')
     _unit_definitions[name] = u
     if latex:
         set_latex_repr(name, latex)
@@ -436,18 +435,18 @@ def define(name, u=None, latex=None, allow_redef=True, warn=True):
 def set_latex_repr(name, latex):
     '''Set a special latex representation for a unit.'''
     if name not in _unit_definitions:
-        raise KeyError('There is no unit named "%s" registered. Cannot ' % name +
+        raise KeyError(f'There is no unit named "{name}" registered. Cannot ' +
                        'set its LaTeX representation!')
     if name in _unit_latex:
         if _unit_latex[name] != latex:
             print('WARNING: Changing LaTeX representation of ' + \
-                    '"%s": %s -> %s)!' % (name, _unit_latex[name], latex), file=sys.stderr)
+                    f'"{name}": {_unit_latex[name]} -> {latex})!', file=sys.stderr)
     _unit_latex[name] = latex
 
 def undefine(name):
     '''Delete the definition of a unit.'''
     if name not in _unit_definitions:
-        print('WARNING: Tried to undefine not defined unit "%s"!' % (name), file=sys.stderr)
+        print(f'WARNING: Tried to undefine not defined unit "{name}"!', file=sys.stderr)
         return
     del _unit_definitions[name]
     if name in _unit_latex:
@@ -464,7 +463,7 @@ def defined_units():
     return list(_unit_definitions.keys())
 
 def define_from_cfg(config, allow_redef=False, warn=True, undefine_old=True):
-    '''
+    r'''
     Define unit from a config-file.
 
     The config file has to be readable by ConfigParser.ConfigParser, i.e. it
@@ -536,19 +535,19 @@ def define_from_cfg(config, allow_redef=False, warn=True, undefine_old=True):
                            warn=warn)
 
     for filename in config:
-        if path.exists(path.expanduser(filename)):
+        cfg_path = Path(filename).expanduser()
+        if cfg_path.exists():
             break
     else:
-        raise IOError('Config file "%s" does not exist!' % config)
+        raise OSError(f'Config file "{config}" does not exist!')
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        pfilename = path.split(filename)[1]
-        print('reading units definitions from "%s"' % pfilename)
+        print(f'reading units definitions from "{cfg_path.name}"')
 
     cfg = ConfigParser(allow_no_value=True, inline_comment_prefixes=('#', ';'))
     # new to python3. ignores comments at end of values
     cfg.optionxform = str
-    cfg.read(filename)
+    cfg.read(cfg_path)
 
     if not cfg.has_section('base'):
         raise KeyError('Section "base" is required in unit config file.')
@@ -583,16 +582,14 @@ def define_from_cfg(config, allow_redef=False, warn=True, undefine_old=True):
                 except UnitError as e:
                     if not str(e).startswith('"Undefined symbol'):
                         raise
-                except:
-                    raise
             if prefixes:
                 apply_prefixes(defined, prefixes)
         if to_define:
             print('Undefinable units:', file=sys.stderr)
             for name, definition in to_define.items():
-                print('  %-10s = %s' % (name, definition), file=sys.stderr)
-            raise RuntimeError('There are %d not well-defined ' % len(to_define) +
-                               'units in the unit config file "%s"!' % config)
+                print(f'  {name:10} = {definition}', file=sys.stderr)
+            raise RuntimeError(f'There are {len(to_define)} not well-defined ' +
+                               f'units in the unit config file "{config}"!')
 
     if cfg.has_section('latex'):
         for name, latex in cfg.items('latex'):
@@ -649,14 +646,14 @@ def Unit(x, allow_undefined=False):
         # place missing multiplications
         x = re.sub(_re_mul_space, '*', x)
         for pattern in _re_frac_power:
-            x = re.sub(pattern, '**Fraction(\g<nom>,\g<den>)', x)
+            x = re.sub(pattern, r'**Fraction(\g<nom>,\g<den>)', x)
         variables = { n:_UnitClass(1.,[[n,1]]) for n in _unit_definitions }
         if allow_undefined:
             if allow_undefined == 'debug':
-                print('Parsing the string: "%s"' % x)
+                print(f'Parsing the string: "{x}"')
                 if len(variables) != len(_unit_definitions):
                     undef = set(variables)-set(_unit_definitions)
-                    print('WARNING: there are %d undefined units:' % len(undef), file=sys.stderr)
+                    print(f'WARNING: there are {len(undef)} undefined units:', file=sys.stderr)
                     print(' ', list(undef), file=sys.stderr)
             variables.update( { n:_UnitClass(1.,[[n,1]])
                     for n in re.findall(_re_ident, x)
@@ -664,9 +661,7 @@ def Unit(x, allow_undefined=False):
         try:
             exp_val = _unit_evaluator.eval(x, variables)
         except EvalError as e:
-            raise UnitError('%s' % e.msg)
-        except:
-            raise
+            raise UnitError(f'{e.msg}') from None
 
         if isinstance(exp_val, _UnitClass):
             if exp_val._scale == 0 and len(exp_val._composition) == 0:

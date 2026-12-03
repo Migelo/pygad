@@ -297,8 +297,7 @@ class UnitArr(np.ndarray):
         obj = np.array(data, **kwargs).view(subtype)
         # bool needed in some situations (such as np.median(UnitArr))
         if obj.dtype.kind not in 'uifb':
-            raise ValueError('Only native dtype allowed for UnitArr, not %s!' %
-                             obj.dtype)
+            raise ValueError(f'Only native dtype allowed for UnitArr, not {obj.dtype}!')
 
         # all UnitArr's need to have a _unit_carrier
         obj._unit_carrier = obj
@@ -339,11 +338,9 @@ class UnitArr(np.ndarray):
             return array
         except KeyError:
             if not ufunc.__name__.endswith('(vectorized)'):
-                warnings.warn('Operation \'%s\' on units is ' % ufunc.__name__ + \
-                              '*not* defined! Return normal numpy array.')
+                warnings.warn(f'Operation \'{ufunc.__name__}\' on units is ' + \
+                              '*not* defined! Return normal numpy array.', stacklevel=2)
             return np.asarray(array)
-        except:
-            raise
 
     @property
     def units(self):
@@ -370,14 +367,14 @@ class UnitArr(np.ndarray):
     def __float__(self):
         try:
             a = self.astype(float).in_units_of(1)
-        except:
+        except units.UnitError:  # not dimensionless: plain value
             a = self
         return float(a.view(np.ndarray))
 
     def __int__(self):
         try:
             a = self.astype(float).in_units_of(1)
-        except:
+        except units.UnitError:  # not dimensionless: plain value
             a = self
         return int(a.view(np.ndarray))
 
@@ -406,7 +403,7 @@ class UnitArr(np.ndarray):
             r = 'UnitArr('
             if val is None:
                 f = float(self.view(np.ndarray))  # avoid conversion of units!
-                r += str(f) if (1e-3 <= f <= 1e3) else ('%e' % f)
+                r += str(f) if (1e-3 <= f <= 1e3) else (f'{f:e}')
             else:
                 r += str(val)
             if self.dtype not in ['int', 'float']:
@@ -421,7 +418,7 @@ class UnitArr(np.ndarray):
             r = 'UnitArr' + r
         if hasattr(self, 'units'):
             if self.units is not None and self.units != 1:
-                r = r[:-1] + (', units="%s")' % str(self.units)[1:-1])
+                r = r[:-1] + (f', units="{str(self.units)[1:-1]}")')
                 if len(r) - r.rfind('\n') > 82:
                     right = r.find('dtype=')
                     if right == -1:
@@ -436,12 +433,20 @@ class UnitArr(np.ndarray):
     def __str__(self):
         if not self.shape and self.dtype.kind == 'f':
             f = float(self.view(np.ndarray))  # avoid conversion of units!
-            s = str(f) if (1e-3 <= f <= 1e3) else ('%e' % f)
+            s = str(f) if (1e-3 <= f <= 1e3) else (f'{f:e}')
         else:
             s = str(self.view(np.ndarray))
         if self.units is not None and self.units != 1:
-            s += ' %s' % self.units
+            s += f' {self.units}'
         return s
+
+    def __format__(self, format_spec):
+        # As for any Python object, format(x, '') -- and hence f'{x}' -- must
+        # equal str(x), keeping the units like '%s' % x does. (numpy would
+        # format just the bare number of a 0-d array.)
+        if not format_spec:
+            return str(self)
+        return super().__format__(format_spec)
 
     # needed for pickling
     def __reduce__(self):
@@ -532,8 +537,7 @@ class UnitArr(np.ndarray):
                                 not convertable.
         '''
         if not isinstance(units, (_UnitClass, str, numbers.Number)):
-            raise TypeError('Cannot convert type %s to units!' % \
-                            type(units).__name__)
+            raise TypeError(f'Cannot convert type {type(units).__name__} to units!')
         units = Unit(units)
         if not copy and units == self.units:
             self.units = units
@@ -766,10 +770,8 @@ for f in (np.ndarray.__lt__, np.ndarray.__le__, np.ndarray.__eq__,
                 return NotImplemented
             other = UnitQty(other)
             if isinstance(other, UnitArr):
-                raise units.UnitError('%r and %r ' % (self.units, other.units) +
-                                      'are not comparible.')
-        except:
-            raise
+                raise units.UnitError(f'{self.units!r} and {other.units!r} ' +
+                                      'are not comparible.') from None
         res = comparison_op(self, other)
         return res
 

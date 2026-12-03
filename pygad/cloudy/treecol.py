@@ -49,7 +49,7 @@ def sigHI(z, UVB=gadget.general['UVB']):
         # (seems to match Rahmati 2013 table 2 values pretty well)
         sigHI = 2.67e-18 * (1.+z)**(-0.018)
     else:
-        raise ValueError('HI cross section not known for UVB "%s"!' % UVB)
+        raise ValueError(f'HI cross section not known for UVB "{UVB}"!')
     return sigHI
 
 

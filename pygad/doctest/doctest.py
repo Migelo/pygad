@@ -67,7 +67,7 @@ def check_output_numbers(self, want, got, optionflags):
     # blank line, unless the DONT_ACCEPT_BLANKLINE flag is used.
     if not (optionflags & DONT_ACCEPT_BLANKLINE):
         # Replace <BLANKLINE> in want with a blank line.
-        want = re.sub(r"(?m)^%s\s*?$" % re.escape(BLANKLINE_MARKER), "", want)
+        want = re.sub(rf"(?m)^{re.escape(BLANKLINE_MARKER)}\s*?$", "", want)
         # If a line in got contains only spaces, then remove the
         # spaces.
         got = re.sub(r"(?m)^[^\S\n]+$", "", got)

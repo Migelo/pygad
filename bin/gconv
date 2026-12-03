@@ -49,7 +49,7 @@ if __name__ == '__main__':
     import os
     import sys
     if os.path.exists(args.dest) and not args.overwrite:
-        print('ERROR: file "%s" exists!' % args.dest, file=sys.stderr)
+        print(f'ERROR: file "{args.dest}" exists!', file=sys.stderr)
         print('Consider --overwrite.', file=sys.stderr)
         sys.exit(1)
     import pygad

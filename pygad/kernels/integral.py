@@ -83,8 +83,7 @@ def project_kernel(kernel, N=100, inter_kind='quadratic'):
         zmax = np.sqrt(1.0-R**2)
         w, err = quad(lambda z: kernel(np.sqrt(R**2+z**2)), -zmax, zmax)
         if err > 1e-6:
-            raise RuntimeError('Encountered large error (%g) in integration!' %
-                               err)
+            raise RuntimeError(f'Encountered large error ({err:g}) in integration!')
         table.append( w )
     return interp1d(Rs, table, copy=False, bounds_error=False, fill_value=0.0,
                     kind=inter_kind)
@@ -99,7 +98,7 @@ def integrate_kernel(kernel, N=100, inter_kind='quadratic'):
       |            2
       |  dx  4 pi x  w(x)
       |
-    \/ [0,r]
+    \\/ [0,r]
 
     and this function (of r) gets returned.
 
@@ -124,8 +123,7 @@ def integrate_kernel(kernel, N=100, inter_kind='quadratic'):
         I, err = quad(lambda x: 4.*np.pi*x**2 * kernel(x), 0.0, r,
                       epsabs=1e-10, epsrel=1e-10)
         if err > 1e-6:
-            raise RuntimeError('Encountered large error (%g) in integration!' %
-                               err)
+            raise RuntimeError(f'Encountered large error ({err:g}) in integration!')
         table.append( I )
     return interp1d(rs, table, copy=False, bounds_error=False, fill_value=1.0,
                     kind=inter_kind)

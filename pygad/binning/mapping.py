@@ -97,7 +97,7 @@ def map_qty(s, extent, field, qty, av=None, reduction=None, Npx=256,
     '''
     zaxis = (set([0,1,2]) - set([xaxis, yaxis])).pop()
     if set([xaxis, yaxis, zaxis]) != set([0,1,2]):
-        raise ValueError('Illdefined axes (x=%s, y=%s)!' % (xaxis, yaxis))
+        raise ValueError(f'Illdefined axes (x={xaxis}, y={yaxis})!')
 
     if kernel is None:
         kernel = general['kernel']
@@ -128,9 +128,9 @@ def map_qty(s, extent, field, qty, av=None, reduction=None, Npx=256,
         softening = UnitQty(softening, s['pos'].units, subs=s)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(('create a %d x %d map (%.4g x %.4g %s)...' % (tuple(Npx) + \
-                (extent[0,1]-extent[0,0],
-                 extent[1,1]-extent[1,0], extent.units))))
+        print('create a {:d} x {:d} map'.format(*(int(n) for n in Npx)),
+              f'({extent[0,1]-extent[0,0]:.4g} x {extent[1,1]-extent[1,0]:.4g} '
+              f'{extent.units})...')
 
     grid = np.zeros(Npx)
     if isinstance(qty, UnitArr):

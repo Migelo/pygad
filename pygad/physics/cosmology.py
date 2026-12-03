@@ -118,7 +118,7 @@ def WMAP7():
                      sigma_8=0.810, n_s=0.967)
 
 
-class FLRWCosmo(object):
+class FLRWCosmo:
     '''
     A Friedman-Lemaitre-Robertson-Walker cosmology that can calculate various
     cosmological values.
@@ -181,13 +181,12 @@ class FLRWCosmo(object):
         self._n_s = n_s  # not used by now
 
     def __repr__(self):
-        return 'FLRWCosmo(h_0=%.4g, ' % self._h_0 + \
-               'O_Lambda=%.4g, ' % self._Omega_Lambda + \
-               'O_m=%.4g, ' % self._Omega_m + \
-               'O_b=%.4g, ' % self._Omega_b + \
-               'sigma_8=%s, ' % ('None' if self._sigma_8 is None \
-                                     else '%.4g' % self._sigma_8) + \
-               'n_s=%s)' % ('None' if self._n_s is None else '%.4g' % self._n_s)
+        return f'FLRWCosmo(h_0={self._h_0:.4g}, ' + \
+               f'O_Lambda={self._Omega_Lambda:.4g}, ' + \
+               f'O_m={self._Omega_m:.4g}, ' + \
+               f'O_b={self._Omega_b:.4g}, ' + \
+               f"sigma_8={('None' if self._sigma_8 is None else f'{self._sigma_8:.4g}')}, " + \
+               f"n_s={('None' if self._n_s is None else f'{self._n_s:.4g}')})"
 
     def __str__(self):
         return self.__repr__()
@@ -395,8 +394,8 @@ class FLRWCosmo(object):
         t = UnitScalar(t, 'Gyr', dtype=float)
 
         if self.universe_age() < t:
-            raise ValueError('Lookback time (%s) is larger than the age ' % t + \
-                             'of the universe (%s). ' % self.universe_age() + \
+            raise ValueError(f'Lookback time ({t}) is larger than the age ' + \
+                             f'of the universe ({self.universe_age()}). ' + \
                              'Cannot convert to redshift.')
         if t < 0:
             raise ValueError('Does not support negative lookback times.')

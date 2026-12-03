@@ -91,7 +91,7 @@ class EvalError(Exception):
     def __str__(self):
         return repr(self.msg)
 
-class Evaluator(object):
+class Evaluator:
     '''
     A class to evaluation expressions in a controlled way.
 
@@ -216,8 +216,7 @@ class Evaluator(object):
             return tuple(map(self._eval, node.elts))
         else:
             # seldomly reached due to substitution of spaces
-            raise EvalError('AST node type %s not supported' %
-                                node.__class__.__name__)
+            raise EvalError(f'AST node type {node.__class__.__name__} not supported')
 
     def eval(self, expr, idents=None):
         '''
@@ -243,13 +242,11 @@ class Evaluator(object):
             return self._eval(ast.parse(expr,mode='eval').body)
         except KeyError as e:
             if re.match(r'<class .*>', str(e)):
-                raise EvalError('Undefined operation: %s' % e)
+                raise EvalError(f'Undefined operation: {e}') from None
             else:
-                raise EvalError('Undefined symbol: %s' % e)
+                raise EvalError(f'Undefined symbol: {e}') from None
         except (EvalError, NotImplementedError) as e:
-            raise EvalError("%s: '%s'" % (str(e).strip("'"), expr))
-        except:
-            raise
+            raise EvalError("{}: '{}'".format(str(e).strip("'"), expr)) from None
 
 def eval(expr, namespace=None, my_math=None, truediv=True,
          allow_underscore=False, **kwargs):

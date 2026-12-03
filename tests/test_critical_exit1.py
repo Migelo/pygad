@@ -43,7 +43,7 @@ def test_failed_star_form_read_raises_instead_of_exit1():
     # exit(1): stderr must carry the traceback naming the real exception.
     assert b"Traceback" in result.stderr, (
         "no traceback on stderr -> the process was hard-killed by exit(1); "
-        "stdout was: %r" % result.stdout
+        f"stdout was: {result.stdout!r}"
     )
     last_line = result.stderr.strip().splitlines()[-1]
     assert last_line.startswith((b"OSError", b"FileNotFoundError")), last_line
