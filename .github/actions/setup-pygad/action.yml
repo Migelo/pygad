@@ -31,8 +31,8 @@ runs:
         # builds pygad/C/cpygad.so via scikit-build-core + CMake
         pip install -e ".[test]"
     - name: Ensure auxiliary data
-      # Import once before testing: downloads/extracts the aux data on a
-      # cache miss so the cache step above captures it, and any download
-      # failure surfaces here instead of inside the test run.
+      # pygad fetches each data set on first use; fetch them all up front, so
+      # that the cache step above captures them on a cache miss and a
+      # download failure surfaces here instead of inside the test run.
       shell: bash
-      run: .venv/bin/python -c "import pygad"
+      run: .venv/bin/python -c "import pygad; pygad.auxdata.fetch()"

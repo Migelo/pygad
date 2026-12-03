@@ -62,7 +62,7 @@ import sys
 
 import numpy as np
 
-from .. import environment, gadget
+from .. import auxdata, environment, gadget
 from ..physics import solar
 from ..units import UnitQty, UnitScalar
 
@@ -188,6 +188,7 @@ def load_table(qty, metal_code, folder=None, base=None, ending=None, IMF=None):
         IMF = gadget.general['IMF']
     if folder is None:
         folder = gadget.general['SSP_dir'] + '/' + IMF.lower()
+    auxdata.ensure_for(folder)
     if base is None:
         base = table_base_name[IMF]
 

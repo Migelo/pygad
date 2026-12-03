@@ -7,6 +7,11 @@ loaded through ctypes. It is looked up as if it were the submodule
 in-tree developer builds) as well as in scikit-build-core editable installs,
 whose import hook maps the module name to the build output.
 """
+__all__ = ['cpygad',
+           # ctypes, re-exported for the modules declaring the C signatures
+           'POINTER', 'byref', 'c_char_p', 'c_double', 'c_int', 'c_size_t',
+           'c_uint', 'c_void_p', 'create_string_buffer']
+
 import importlib.util
 import os
 import sys

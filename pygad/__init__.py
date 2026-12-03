@@ -3,9 +3,8 @@ The pygad module is a light-weighted analysis module for Gadget files /
 snapshots.
 
 All sub-modules are imported along with a "import pygad" except the
-plotting sub-module, that is only imported automatically when in
-interactive mode (for more details see the documentation about the
-plotting module.
+plotting sub-module: it needs matplotlib, which is slow to import, and is loaded
+on first use of `pygad.plotting` (or with `import pygad.plotting`).
 
 doctests:
     >>> import pygad.doctest as doctest
@@ -14,12 +13,15 @@ doctests:
     >>> print('testing module utils...', file=sys.stderr)
     >>> doctest.testmod(utils)
     TestResults(failed=0, attempted=5)
+    >>> print('testing module auxdata...', file=sys.stderr)
+    >>> doctest.testmod(auxdata)
+    TestResults(failed=0, attempted=5)
     >>> print('testing module environment...', file=sys.stderr)
     >>> doctest.testmod(environment)
     TestResults(failed=0, attempted=0)
     >>> print('testing module units...', file=sys.stderr)
     >>> doctest.testmod(units)
-    TestResults(failed=0, attempted=38)
+    TestResults(failed=0, attempted=3)
     >>> print('testing module physics...', file=sys.stderr)
     >>> doctest.testmod(physics)
     TestResults(failed=0, attempted=4)
@@ -53,6 +55,7 @@ doctests:
     #TestResults(failed=0, attempted=0)
 
     >>> print('testing module plotting...', file=sys.stderr)
+    >>> from . import plotting
     >>> doctest.testmod(plotting)
     TestResults(failed=0, attempted=2)
 
@@ -66,135 +69,27 @@ For development:
     Similar is required for the submodules.
 '''
 import gc
-import http.client
-import os
-import sys
-from pathlib import Path
-import tarfile
-import tempfile
-import time
-import urllib.request
 
 # isort: skip_file
-from . import utils
+# (`from . import x as x` marks the re-exports of the public API)
+from . import utils as utils
 from . import environment
-from .environment import gc_full_collect, module_dir
-from .tools import prepare_zoom, read_info_file
+from .environment import gc_full_collect
+from .environment import module_dir as module_dir
+from . import auxdata as auxdata
+from .tools import prepare_zoom as prepare_zoom
+from .tools import read_info_file as read_info_file
 from .snapshot import *
 from .transformation import *
 from .units import *
-from . import plotting
-from . import cloudy
-from . import analysis
-from . import binning
-from . import ssp
-from . import octree
-from . import gadget
-from . import kernels
-from . import physics
-
-_DATA_BASE_URL = os.getenv(
-    'PYGAD_DATA_BASE_URL',
-    'https://github.com/Migelo/pygad/releases/download/pygad-data',
-).rstrip('/')
-
-
-def _human_size(nbytes):
-    for unit in ['B', 'KB', 'MB', 'GB']:
-        if nbytes < 1024 or unit == 'GB':
-            return f'{nbytes:.1f} {unit}'
-        nbytes /= 1024.0
-    return f'{nbytes:.1f} GB'
-
-
-def _download_with_progress(url, archive_path, data_file):
-    req = urllib.request.Request(url, headers={'User-Agent': 'pygad'})
-    with urllib.request.urlopen(req, timeout=120) as response, \
-            open(archive_path, 'wb') as out:
-        total_hdr = response.headers.get('Content-Length')
-        total = int(total_hdr) if total_hdr and total_hdr.isdigit() else None
-
-        downloaded = 0
-        last_pct = -5
-        last_time = 0.0
-        while True:
-            chunk = response.read(1024 * 1024)
-            if not chunk:
-                break
-            out.write(chunk)
-            downloaded += len(chunk)
-            now = time.time()
-
-            if total:
-                pct = int(downloaded * 100 / total)
-                if pct >= last_pct + 5 or now - last_time >= 1.5:
-                    print(f'pygad: downloading {data_file}: {pct:3d}% '
-                          f'({_human_size(downloaded)}/{_human_size(total)})',
-                          file=sys.stderr, flush=True)
-                    last_pct = pct
-                    last_time = now
-            elif now - last_time >= 1.5:
-                print(f'pygad: downloading {data_file}: {_human_size(downloaded)}',
-                      file=sys.stderr, flush=True)
-                last_time = now
-
-
-def _download_and_extract(data_file):
-    url = f'{_DATA_BASE_URL}/{data_file}'
-    print(f'pygad: downloading {data_file} from {url}',
-          file=sys.stderr, flush=True)
-
-    with tempfile.NamedTemporaryFile(suffix='.tar.gz', delete=False) as tmp:
-        archive_path = Path(tmp.name)
-
-    try:
-        last_err = None
-        for attempt in range(1, 4):
-            try:
-                _download_with_progress(url, archive_path, data_file)
-                break
-            except (OSError, http.client.HTTPException) as err:
-                last_err = err
-                if attempt < 3:
-                    print(f'pygad: retry {attempt}/2 for {data_file} after '
-                          f'error: {err}',
-                          file=sys.stderr, flush=True)
-                    time.sleep(2)
-        else:
-            raise RuntimeError(f'failed to download {url}: {last_err}')
-
-        print(f'pygad: extracting {data_file} ...',
-              file=sys.stderr, flush=True)
-        with tarfile.open(archive_path, mode='r:gz') as archive:
-            # 'data' filter: refuse absolute paths, links out of the target,
-            # device files, ... (and the Python 3.14 default)
-            archive.extractall(Path(module_dir), filter='data')
-        print(f'pygad: extracted {data_file}', file=sys.stderr, flush=True)
-    finally:
-        archive_path.unlink(missing_ok=True)
-
-
-def _ensure_auxiliary_data():
-    data_dir = Path(module_dir)
-    required_data = [
-        (data_dir / 'CoolingTables' / 'z_0.000.hdf5', 'z_0.000_highres.tar.gz'),
-        (data_dir / 'iontbls', 'iontbls.tar.gz'),
-        (data_dir / 'bc03', 'bc03.tar.gz'),
-        (data_dir / 'snaps', 'snaps.tar.gz'),
-    ]
-    missing = [archive for path, archive in required_data if not path.exists()]
-    if not missing:
-        return
-
-    print('pygad: missing auxiliary data detected. This can take a few minutes '
-          'on first import.',
-          file=sys.stderr, flush=True)
-    for archive in missing:
-        _download_and_extract(archive)
-    print('pygad: auxiliary data ready.', file=sys.stderr, flush=True)
-
-
-_ensure_auxiliary_data()
+from . import cloudy as cloudy
+from . import analysis as analysis
+from . import binning as binning
+from . import ssp as ssp
+from . import octree as octree
+from . import gadget as gadget
+from . import kernels as kernels
+from . import physics as physics
 
 # import all modules
 # from . import units            made visible directly below
@@ -223,6 +118,21 @@ _ensure_auxiliary_data()
 # only import core objects to be visible on package level
 # functions to be used from sub-modules only
 # ################################################
+
+
+
+def __getattr__(name):
+    # the plotting sub-module is imported on first use (see the docstring)
+    if name == 'plotting':
+        import importlib
+
+        return importlib.import_module('.plotting', __name__)
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+
+
+def __dir__():
+    return sorted(set(globals()) | {'plotting'})
+
 
 # default seems to be (700, 10, 10)
 # pygad should more often collect garbage, since it has huge objects (SimArr and

@@ -52,4 +52,4 @@ sys.argv[1] = sys.argv[1] + "/*_%03d*"
 print("invoking pygad.cmdtool.gCache")
 
 if __name__ == '__main__':
-    import pygad.cmdtool.gCache
+    import pygad.cmdtool.gCache  # noqa: F401 -- importing it runs the gCache command line tool

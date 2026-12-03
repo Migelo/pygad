@@ -36,11 +36,6 @@ import scipy.constants
 
 from ..units import Unit, UnitArr, UnitError, UnitQty
 
-try:
-    from collections.abc import Iterable
-except ImportError:
-    pass
-
 
 # alpha elements, produced in (or actually before) SNII:
 alpha_elements = ['O', 'C', 'Ne', 'Si', 'Mg', 'S', 'Ca']

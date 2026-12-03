@@ -20,15 +20,6 @@ Doctests:
     ...
     M*:   2.93...e+10 [Msol]
 
-    Get the cooling tables of not present:
-    >>> import os
-    >>> if not os.path.exists(module_dir+'CoolingTables/z_0.000.hdf5'):
-    ...     url = 'https://github.com/Migelo/pygad/releases/download/pygad-data/'
-    ...     file = 'z_0.000_highres.tar.gz'
-    ...     subprocess.run('wget -q  %s%s' % (url, file), check=True, shell=True)
-    ...     subprocess.run('tar zxvf %s -C %s/../' % (file, module_dir), check=True, shell=True)
-    ...     subprocess.run('rm -f %s' % file, check=True, shell=True)
-
     Calculate the cooling rates for just every 100th particle for reasons of
     runtime.
     >>> tbl = Wiersma_CoolingTable(module_dir+'CoolingTables/z_0.000.hdf5') # doctest: +ELLIPSIS
@@ -73,7 +64,7 @@ __all__ = ['Wiersma_CoolingTable']
 
 import numpy as np
 
-from .. import environment
+from .. import auxdata, environment
 from ..units import UnitArr, UnitQty
 
 h5py = environment.secure_get_h5py()
@@ -111,6 +102,7 @@ class Wiersma_CoolingTable:
 
     def __init__(self, path):
         self._path = path
+        auxdata.ensure_for(path)
         self._read()
 
     def _read(self, verbose=None):

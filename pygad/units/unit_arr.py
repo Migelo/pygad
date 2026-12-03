@@ -23,18 +23,18 @@ Examples:
     >>> v = UnitArr([1.5,-2.,3.], units='m/s')
     >>> w = UnitArr(v, 'km/h')
     >>> w
-    UnitArr([  5.4,  -7.2,  10.8], units="km h**-1")
+    UnitArr([  5.4,  -7.2,  10.8], units="h**-1 km")
     >>> v.in_units_of('km/h')   # does not change v
-    UnitArr([  5.4,  -7.2,  10.8], units="km h**-1")
+    UnitArr([  5.4,  -7.2,  10.8], units="h**-1 km")
     >>> v
     UnitArr([ 1.5, -2. ,  3. ], units="m s**-1")
     >>> v.convert_to('km/h')    # convertion in-place
     >>> v
-    UnitArr([  5.4,  -7.2,  10.8], units="km h**-1")
+    UnitArr([  5.4,  -7.2,  10.8], units="h**-1 km")
     >>> UnitArr(UnitArr(v, 'm/s'), 'm/s')
     UnitArr([ 1.5, -2. ,  3. ], units="m s**-1")
     >>> v
-    UnitArr([  5.4,  -7.2,  10.8], units="km h**-1")
+    UnitArr([  5.4,  -7.2,  10.8], units="h**-1 km")
     >>> v[:2].convert_to('m/s') # for consistency: convert entire array!
     >>> v
     UnitArr([ 1.5, -2. ,  3. ], units="m s**-1")
@@ -42,11 +42,11 @@ Examples:
     >>> v
     UnitArr([ 1.5, -2. ,  3. ], units="kg")
     >>> sub = v[1:]
-    >>> v[:2].units = 's'   # for consistency: convert entire array!
+    >>> v.units = 's'   # units belong to the array object, not to the data:
     >>> v
     UnitArr([ 1.5, -2. ,  3. ], units="s")
-    >>> sub     # units are changed for the view as well!
-    UnitArr([-2.,  3.], units="s")
+    >>> sub             # an existing view keeps its units
+    UnitArr([-2.,  3.], units="kg")
 
     >>> v + v
     UnitArr([ 3., -4.,  6.], units="s")
@@ -144,8 +144,7 @@ from fractions import Fraction
 import numpy as np
 
 from . import units
-from .units import *
-from .units import _UnitClass
+from .units import Unit, _UnitClass
 
 
 def UnitQty(obj, units=None, subs=None, dtype=None, copy=False):
@@ -364,19 +363,30 @@ class UnitArr(np.ndarray):
 
         return uc
 
-    def __float__(self):
+    def _single_value(self):
         try:
             a = self.astype(float).in_units_of(1)
         except units.UnitError:  # not dimensionless: plain value
             a = self
-        return float(a.view(np.ndarray))
+        a = a.view(np.ndarray)
+        # NumPy 2.5 no longer converts arrays with ndim > 0 implicitly
+        if a.size != 1:
+            raise TypeError('only arrays with one element can be converted to '
+                            'Python scalars')
+        return a.reshape(())
+
+    def __float__(self):
+        return float(self._single_value())
 
     def __int__(self):
-        try:
-            a = self.astype(float).in_units_of(1)
-        except units.UnitError:  # not dimensionless: plain value
-            a = self
-        return int(a.view(np.ndarray))
+        return int(self._single_value())
+
+    def __array_function__(self, func, types, args, kwargs):
+        # NumPy < 2 delegated np.ptp(a) to a.ptp(); NumPy 2 computes it
+        # directly, which dropped the units.
+        if func is np.ptp and isinstance(args[0], UnitArr):
+            return UnitArr.ptp(*args, **kwargs)
+        return super().__array_function__(func, types, args, kwargs)
 
     def __copy__(self, *a):
         if a:
@@ -515,7 +525,15 @@ class UnitArr(np.ndarray):
         fac = self._units.in_units_of(units, subs=subs)
         view = uc.view(np.ndarray)
         view *= fac
-        self._units = units
+        # The whole underlying array was converted: label it, and every array
+        # this one is a view of, accordingly. (Only setting self._units left
+        # e.g. s['pos'] with converted values but the old units after
+        # s.gas['pos'].convert_to(...).)
+        b = self
+        while isinstance(b, UnitArr):
+            b._units = units
+            b = b.base
+        uc._units = units
 
     def in_units_of(self, units, subs=None, copy=False):
         '''

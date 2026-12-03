@@ -1,4 +1,3 @@
-import pytest
 import pygad
 
 def test_import():

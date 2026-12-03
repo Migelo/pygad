@@ -7,7 +7,7 @@ __all__ = ['FileReader', 'write']
 
 from pathlib import Path
 
-from .. import environment
+from .. import auxdata, environment
 from ..environment import secure_get_h5py
 
 h5py = secure_get_h5py()
@@ -41,6 +41,7 @@ class FileReader:
     '''
     def __init__(self, filename, unclear_blocks=None):
         self._path = Path(filename).expanduser()
+        auxdata.ensure_for(self._path)
         if not self._path.exists():
             raise OSError(f'"{filename}" does not exist!')
         self._filename = filename

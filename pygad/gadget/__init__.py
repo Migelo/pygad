@@ -11,7 +11,7 @@ Also doctest other parts of this sub-module:
     handler module is implicitly tested in the snapshot module...
 '''
 from ..environment import module_dir
-from . import lowlevel_file
+from . import lowlevel_file as lowlevel_file
 from .config import *
 from .handler import *
 

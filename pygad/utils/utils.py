@@ -15,7 +15,7 @@ import time
 
 import numpy as np
 
-from .term import *
+from .term import get_terminal_size, term_len
 
 
 class DevNull:

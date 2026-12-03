@@ -25,6 +25,7 @@ SNAP = Path(pg.environment.module_dir) / "snaps" / "snap_M1196_4x_470"
 # --- gadget IO ---------------------------------------------------------------
 
 def _header_of_test_snapshot():
+    pg.auxdata.fetch("snaps")   # opened directly below, not via pygad
     with open(SNAP, "rb") as f:
         gformat, endianness = lowlevel_file.get_format_and_endianness(f)
         return lowlevel_file.read_header(f, gformat, endianness), gformat, endianness

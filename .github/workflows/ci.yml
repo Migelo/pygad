@@ -65,10 +65,10 @@ jobs:
           .venv/bin/python QuickStart.py
 
   build-macos:
-    # Build-only check of the CMake/scikit-build-core path on macOS
-    # (Apple clang + Homebrew GSL/libomp). Running the test suites there
-    # would need the ~400 MB auxiliary data, so only the wheel is built and
-    # the library loaded through ctypes.
+    # Check of the CMake/scikit-build-core path on macOS (Apple clang +
+    # Homebrew GSL/libomp): build the wheel, install it and import pygad
+    # (which needs no auxiliary data any more). The test suites would need
+    # the ~860 MB of data and are left to the Linux jobs.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -84,15 +84,14 @@ jobs:
         run: |
           python -m pip install build
           python -m build --wheel --outdir dist .
-      - name: Install wheel and load the C library
+      - name: Install the wheel and import pygad
+        working-directory: /tmp
         run: |
           python -m venv /tmp/venv
-          /tmp/venv/bin/pip install dist/*.whl
+          /tmp/venv/bin/pip install "$GITHUB_WORKSPACE"/dist/*.whl
           /tmp/venv/bin/python - <<'EOF'
-          import ctypes, pathlib, sysconfig
-          lib = pathlib.Path(sysconfig.get_paths()["platlib"]) / "pygad" / "C" / "cpygad.so"
-          cpygad = ctypes.CDLL(str(lib))
-          cpygad.Voigt.restype = ctypes.c_double
-          cpygad.Voigt.argtypes = [ctypes.c_double] * 3
-          print(lib, cpygad.Voigt(0.0, 1.0, 1.0))
+          import pygad
+          print(pygad.__file__, pygad.__version__)
+          print('Voigt:', pygad.C.cpygad.Voigt(0.0, 1.0, 1.0))
+          print(pygad.UnitArr([1.0, 2.0], 'kpc').in_units_of('pc'))
           EOF
