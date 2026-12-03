@@ -764,7 +764,7 @@ pg.plotting.scatter_map(
     extent=[[-4, -1], [2.2, 6]],
     colors="log10(rho)",
     colors_av=np.ones(len(s.gas)),
-    cbartitle=r"$\log_{10}(\rho\,[%s])$" % s.gas["rho"].units.latex(),
+    cbartitle=rf"$\log_{{10}}(\rho\,[{s.gas['rho'].units.latex()}])$",
     clim=[0, 9],
     fontcolor="lightgray",
     fontsize=18,

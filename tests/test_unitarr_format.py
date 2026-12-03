@@ -22,7 +22,7 @@ import pygad as pg
     ],
 )
 def test_empty_format_spec_equals_str(value):
-    assert f"{value}" == str(value) == "%s" % (value,)
+    assert f"{value}" == str(value) == "%s" % (value,)  # noqa: UP031 -- comparing against %-formatting
     assert format(value) == str(value)
 
 
