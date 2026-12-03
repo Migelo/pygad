@@ -139,9 +139,9 @@ def SPH_to_3Dgrid(s, qty, extent, Npx, kernel=None, dV='dV', hsml='hsml',
               f'smallest to largest resolution (ratio {res.max() / res.min():.2g})!', file=sys.stderr)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('create a {:d} x {:d} x {:d}'.format(*(int(n) for n in Npx)), end=' ')
-        print('SPH-grid ({:.4g} x {:.4g} x {:.4g}'.format(*tuple(extent[:, 1]-extent[:, 0])), end=' ')
-        print(f'{extent.units})...')
+        environment.log(environment.VERBOSE_NORMAL, 'create a {:d} x {:d} x {:d}'.format(*(int(n) for n in Npx)), end=' ')
+        environment.log(environment.VERBOSE_NORMAL, 'SPH-grid ({:.4g} x {:.4g} x {:.4g}'.format(*tuple(extent[:, 1]-extent[:, 0])), end=' ')
+        environment.log(environment.VERBOSE_NORMAL, f'{extent.units})...')
 
     # prepare (sub-)snapshot
     if isinstance(qty, str):
@@ -205,7 +205,7 @@ def SPH_to_3Dgrid(s, qty, extent, Npx, kernel=None, dV='dV', hsml='hsml',
     grid = UnitArr(grid.reshape(tuple(Npx)), qty_units)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('done with SPH grid')
+        environment.log(environment.VERBOSE_NORMAL, 'done with SPH grid')
 
     return Map(grid, extent)
 
@@ -266,9 +266,9 @@ def SPH_to_2Dgrid(s, qty, extent, Npx, xaxis=0, yaxis=1, kernel=None, dV='dV',
               f'smallest to largest resolution (ratio {res.max() / res.min():.2g})', file=sys.stderr)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('create a {:d} x {:d}'.format(*(int(n) for n in Npx)), end=' ')
-        print('SPH-grid ({:.4g} x {:.4g}'.format(*tuple(extent[:, 1]-extent[:, 0])), end=' ')
-        print(f'{extent.units})...')
+        environment.log(environment.VERBOSE_NORMAL, 'create a {:d} x {:d}'.format(*(int(n) for n in Npx)), end=' ')
+        environment.log(environment.VERBOSE_NORMAL, 'SPH-grid ({:.4g} x {:.4g}'.format(*tuple(extent[:, 1]-extent[:, 0])), end=' ')
+        environment.log(environment.VERBOSE_NORMAL, f'{extent.units})...')
 
     # prepare (sub-)snapshot
     if isinstance(qty, str):
@@ -338,7 +338,7 @@ def SPH_to_2Dgrid(s, qty, extent, Npx, xaxis=0, yaxis=1, kernel=None, dV='dV',
     grid = UnitArr(grid.reshape(tuple(Npx)), qty_units)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('done with SPH grid')
+        environment.log(environment.VERBOSE_NORMAL, 'done with SPH grid')
 
     return Map(grid, extent)
 
@@ -396,8 +396,8 @@ def SPH_3D_to_line(s, qty, los, extent, Npx, xaxis=0, yaxis=1, kernel=None,
         kernel = gadget.general['kernel']
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f'create a SPH-line with {int(Npx)} bins', end=' ')
-        print(f'(length {extent[0, 1]-extent[0, 0]:.4g} {extent.units})...')
+        environment.log(environment.VERBOSE_NORMAL, f'create a SPH-line with {int(Npx)} bins', end=' ')
+        environment.log(environment.VERBOSE_NORMAL, f'(length {extent[0, 1]-extent[0, 0]:.4g} {extent.units})...')
 
     # prepare (sub-)snapshot
     if isinstance(qty, str):
@@ -459,7 +459,7 @@ def SPH_3D_to_line(s, qty, los, extent, Npx, xaxis=0, yaxis=1, kernel=None,
     line = UnitArr(line, qty_units)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('done with SPH line')
+        environment.log(environment.VERBOSE_NORMAL, 'done with SPH line')
 
     return Map(line, extent, Npx=Npx)
 
@@ -521,9 +521,9 @@ def SPH_to_2Dgrid_by_particle(s, qty, extent, Npx, reduction, xaxis=0, yaxis=1,
               f'smallest to largest resolution (ratio {res.max() / res.min():.2g})', file=sys.stderr)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('create a particle {:d} x {:d}'.format(*(int(n) for n in Npx)), end=' ')
-        print('SPH-grid ({:.4g} x {:.4g}'.format(*tuple(extent[:, 1]-extent[:, 0])), end=' ')
-        print(f'{extent.units}) (reduction="{reduction}")...')
+        environment.log(environment.VERBOSE_NORMAL, 'create a particle {:d} x {:d}'.format(*(int(n) for n in Npx)), end=' ')
+        environment.log(environment.VERBOSE_NORMAL, 'SPH-grid ({:.4g} x {:.4g}'.format(*tuple(extent[:, 1]-extent[:, 0])), end=' ')
+        environment.log(environment.VERBOSE_NORMAL, f'{extent.units}) (reduction="{reduction}")...')
 
     # prepare (sub-)snapshot
     if isinstance(qty, str):
@@ -607,6 +607,6 @@ def SPH_to_2Dgrid_by_particle(s, qty, extent, Npx, reduction, xaxis=0, yaxis=1,
     grid = UnitArr(grid.reshape(tuple(Npx)), qty_units)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('done with particle SPH grid')
+        environment.log(environment.VERBOSE_NORMAL, 'done with particle SPH grid')
 
     return Map(grid, extent)

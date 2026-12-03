@@ -128,7 +128,7 @@ def map_qty(s, extent, field, qty, av=None, reduction=None, Npx=256,
         softening = UnitQty(softening, s['pos'].units, subs=s)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('create a {:d} x {:d} map'.format(*(int(n) for n in Npx)),
+        environment.log(environment.VERBOSE_NORMAL, 'create a {:d} x {:d} map'.format(*(int(n) for n in Npx)),
               f'({extent[0,1]-extent[0,0]:.4g} x {extent[1,1]-extent[1,0]:.4g} '
               f'{extent.units})...')
 

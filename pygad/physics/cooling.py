@@ -116,26 +116,26 @@ class Wiersma_CoolingTable:
         if verbose is None:
             verbose = environment.verbose
         if verbose >= environment.VERBOSE_NORMAL:
-            print(f'reading cooling tables from "{self._path}"')
+            environment.log(environment.VERBOSE_NORMAL, f'reading cooling tables from "{self._path}"')
         with h5py.File(self._path, 'r') as f:
             self._note = f['Header/Note'][()][0].decode('ascii')
             self._reference = f['Header/Reference'][()][0].decode('ascii')
             self._version = f['Header/Version'][()][0].decode('ascii')
             if verbose >= environment.VERBOSE_TALKY:
-                print(f'  note:       "{self._note}"')
-                print(f'  reference:  "{self._reference}"')
-                print(f'  version:    "{self._version}"')
+                environment.log(environment.VERBOSE_TALKY, f'  note:       "{self._note}"')
+                environment.log(environment.VERBOSE_TALKY, f'  reference:  "{self._reference}"')
+                environment.log(environment.VERBOSE_TALKY, f'  version:    "{self._version}"')
 
             self._redshift = f['Header/Redshift'][()][0]
 
             spec = f['Header/Species_names'][()]
             self._species = spec.astype('|U10')
             if verbose >= environment.VERBOSE_TALKY:
-                print(f"  {len(self._species):2} species: {', '.join(self._species)}")
+                environment.log(environment.VERBOSE_TALKY, f"  {len(self._species):2} species: {', '.join(self._species)}")
 
             if verbose >= environment.VERBOSE_TALKY:
-                print('  reading cooling tables for')
-                print('    metal free gas & electron density...')
+                environment.log(environment.VERBOSE_TALKY, '  reading cooling tables for')
+                environment.log(environment.VERBOSE_TALKY, '    metal free gas & electron density...')
             tbls = {
                 'noZ': f['Metal_free/Net_Cooling'][()],
                 'ne_nH': f['Metal_free/Electron_density_over_n_h'][()],
@@ -143,20 +143,20 @@ class Wiersma_CoolingTable:
             f['Metal_free/Mean_particle_mass'][()]
             for el in self._species:
                 if verbose >= environment.VERBOSE_TALKY:
-                    print(f'    {el}...')
+                    environment.log(environment.VERBOSE_TALKY, f'    {el}...')
                 tbls[el] = f[f'{el}/Net_Cooling'][()]
             if verbose >= environment.VERBOSE_TALKY:
-                print('  reading table bins')
+                environment.log(environment.VERBOSE_TALKY, '  reading table bins')
             self._nH_bins = f['Metal_free/Hydrogen_density_bins'][()]
             self._T_bins = f['Metal_free/Temperature_bins'][()]
             self._fHe_bins = f['Metal_free/Helium_mass_fraction_bins'][()]
             if verbose >= environment.VERBOSE_TALKY:
-                print('    nH [cm^-3]: ', self.nH_range)
-                print('    T [K]:      ', self.T_range)
-                print('    fHe:        ', self.fHe_range)
+                environment.log(environment.VERBOSE_TALKY, '    nH [cm^-3]: ', self.nH_range)
+                environment.log(environment.VERBOSE_TALKY, '    T [K]:      ', self.T_range)
+                environment.log(environment.VERBOSE_TALKY, '    fHe:        ', self.fHe_range)
 
             if verbose >= environment.VERBOSE_TALKY:
-                print('  reading solar abundancies')
+                environment.log(environment.VERBOSE_TALKY, '  reading solar abundancies')
             sspec = f['Header/Abundances/Abund_names'][()]
             self._solar_species = sspec.astype('|U10')
             self._solar_mass_frac = \
@@ -327,7 +327,7 @@ class Wiersma_CoolingTable:
                                f"(z={self._redshift:0.2f})!")
         g = s.gas if (len(s.gas) != len(s) or len(s) == 0) else s
         if verbose >= environment.VERBOSE_NORMAL:
-            print(f'calculate cooling rates for\n  {g}')
+            environment.log(environment.VERBOSE_NORMAL, f'calculate cooling rates for\n  {g}')
 
         T = g['temp'].in_units_of('K', subs=s).view(np.ndarray)
         nH = g['nH'].in_units_of('cm**-3', subs=s).view(np.ndarray)
@@ -342,12 +342,12 @@ class Wiersma_CoolingTable:
         fHe[fHe > self.fHe_range[1]] = self.fHe_range[1]
 
         if verbose >= environment.VERBOSE_NORMAL:
-            print('interpolate cooling rates for...')
+            environment.log(environment.VERBOSE_NORMAL, 'interpolate cooling rates for...')
         metal_cool = np.zeros(len(g), dtype=float)
         for species in self._species:
             try:
                 if verbose >= environment.VERBOSE_NORMAL:
-                    print(f'  {species}...')
+                    environment.log(environment.VERBOSE_NORMAL, f'  {species}...')
                 el = SHORT_ELEMENT_NAME[species]
                 solar_abund = \
                     self._solar_mass_frac[np.where(
@@ -358,25 +358,25 @@ class Wiersma_CoolingTable:
             except ValueError as e:
                 print(f"{type(e).__name__}: {e}")
         if verbose >= environment.VERBOSE_NORMAL:
-            print('  H+He...')
+            environment.log(environment.VERBOSE_NORMAL, '  H+He...')
         hhe_cool = self.get_cooling_for_species('HHe', T, nH, fHe)
 
         if verbose >= environment.VERBOSE_NORMAL:
-            print('interpolate ne/nH and solar metallicity ne/nH...')
+            environment.log(environment.VERBOSE_NORMAL, 'interpolate ne/nH and solar metallicity ne/nH...')
         hhe_ne = self._interpolate_fHe(self._ne_nH_interp, T, nH, fHe)
         solar_ne = np.array([
             self._solar_ne_nH_interp(t, n) for t, n in zip(T, nH)
         ]).reshape(len(T))
 
         if verbose >= environment.VERBOSE_NORMAL:
-            print('combine to netto cooling rates...')
+            environment.log(environment.VERBOSE_NORMAL, 'combine to netto cooling rates...')
         net_cool = UnitArr(hhe_cool + (hhe_ne / solar_ne) * metal_cool,
                            'erg cm**3 s**-1')
 
         # add Compton cooling of the CMB
         if Compton_cooling:  # and self._redshift > 0:
             if verbose >= environment.VERBOSE_NORMAL:
-                print('add the Compton cooling rates...')
+                environment.log(environment.VERBOSE_NORMAL, 'add the Compton cooling rates...')
 
             from . import quantities
             Stefan = quantities.constants['Stefan-Boltzmann constant']

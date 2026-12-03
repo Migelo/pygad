@@ -18,7 +18,7 @@ doctests:
     TestResults(failed=0, attempted=5)
     >>> print('testing module environment...', file=sys.stderr)
     >>> doctest.testmod(environment)
-    TestResults(failed=0, attempted=0)
+    TestResults(failed=0, attempted=4)
     >>> print('testing module units...', file=sys.stderr)
     >>> doctest.testmod(units)
     TestResults(failed=0, attempted=3)
@@ -153,4 +153,4 @@ except ImportError:
         __version__ = "0+unknown"
     del version, PackageNotFoundError
 if environment.verbose > environment.VERBOSE_QUIET:
-    print('imported pygad', __version__)
+    environment.log(environment.VERBOSE_TACITURN, 'imported pygad', __version__)

@@ -217,11 +217,11 @@ class Transformation:
                 if name not in snap.get_host_subsnap(name)._blocks:
                     continue
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print(f'apply {self.__class__.__name__} to "{name}" of {snap.descriptor}...', end=' ')
+                environment.log(environment.VERBOSE_NORMAL, f'apply {self.__class__.__name__} to "{name}" of {snap.descriptor}...', end=' ')
                 sys.stdout.flush()
             self._change[name](name,snap)
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print('done.')
+                environment.log(environment.VERBOSE_NORMAL, 'done.')
                 sys.stdout.flush()
             done.add(name)
 

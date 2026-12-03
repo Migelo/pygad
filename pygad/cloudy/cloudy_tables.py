@@ -380,8 +380,8 @@ class IonisationTable:
         if z1==z2 or z1==self._redshift or z2==self._redshift:
             z = z2 if z2 == self._redshift else z1
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print('load table:')
-                print(f'  "{tables[z]}" (z={z:.3f})')
+                environment.log(environment.VERBOSE_NORMAL, 'load table:')
+                environment.log(environment.VERBOSE_NORMAL, f'  "{tables[z]}" (z={z:.3f})')
             redshift, nH_vals, T_vals, ions, table = \
                     self._read_cloudy_table(tables[z])
             if self._style == 'Oppenheimer new':
@@ -391,9 +391,9 @@ class IonisationTable:
                 self._ions = ions
         else:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print('load tables:')
-                print(f'  "{tables[z1]}" (z={z1:.3f})')
-                print(f'  "{tables[z2]}" (z={z2:.3f})')
+                environment.log(environment.VERBOSE_NORMAL, 'load tables:')
+                environment.log(environment.VERBOSE_NORMAL, f'  "{tables[z1]}" (z={z1:.3f})')
+                environment.log(environment.VERBOSE_NORMAL, f'  "{tables[z2]}" (z={z2:.3f})')
             redshift1, nH_vals1, T_vals1, ions1, table1 = \
                     self._read_cloudy_table(tables[z1])
             redshift2, nH_vals2, T_vals2, ions2, table2 = \

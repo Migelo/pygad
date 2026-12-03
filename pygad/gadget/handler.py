@@ -360,8 +360,8 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
                     hdf5name = name
 
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print('writing block', hdf5name, end=' ')
-                    print(f'(dtype={info[name].dtype}, units={units})...', end=' ')
+                    environment.log(environment.VERBOSE_NORMAL, 'writing block', hdf5name, end=' ')
+                    environment.log(environment.VERBOSE_NORMAL, f'(dtype={info[name].dtype}, units={units})...', end=' ')
                     sys.stdout.flush()
                 for pt in range(6):
                     if not snap._root._block_avail[name][pt]:
@@ -373,7 +373,7 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
                             d[pt].dtype)
                     gf_block[...] = d[pt]
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print('done.')
+                    environment.log(environment.VERBOSE_NORMAL, 'done.')
                     sys.stdout.flush()
     else:
         with path.open('wb') as gfile:
@@ -384,13 +384,13 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
                 if gformat == 2:
                     info[name].start_pos += 4+8+4
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print('writing block', block_name, end=' ')
-                    print(f'(dtype={info[name].dtype}, units={data[name].units})...', end=' ')
+                    environment.log(environment.VERBOSE_NORMAL, 'writing block', block_name, end=' ')
+                    environment.log(environment.VERBOSE_NORMAL, f'(dtype={info[name].dtype}, units={data[name].units})...', end=' ')
                     sys.stdout.flush()
                 sys.stdout.flush()
                 write_block(gfile, block_name, data[name], gformat, endianness)
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print('done.')
+                    environment.log(environment.VERBOSE_NORMAL, 'done.')
                     sys.stdout.flush()
             info = sorted(list(info.values()), key=lambda x: x.start_pos)
             write_info(gfile, info, gformat, endianness)

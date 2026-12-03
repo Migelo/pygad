@@ -4,8 +4,13 @@
 
 ### important
 
-- fix issue #11 (utilise `__numpy_ufunc__` rather than `__array_wrap__` for
-  adding units in ufunc operations)
+- fix issue #11 (utilise `__array_ufunc__` -- once proposed as
+  `__numpy_ufunc__` -- rather than `__array_wrap__` for adding units in ufunc
+  operations). Deferred, needs discussion: `__array_wrap__` still works on
+  NumPy 2 (it gets `return_scalar`), and the gaps NumPy 2 opened are patched
+  one by one (`__array_function__` for `np.ptp`, `__float__`/`__int__`; see
+  `tests/test_unitarr_regressions.py`). `__array_ufunc__` would also cover
+  `out=` and `ufunc.reduce`/`accumulate` (`np.add.reduce(a)` drops the units).
 - check if `periodic\_distance\_to` is used (rather than `dist`) where sensible!
   for `pg.plotting.image` it is not!
 - binning radially with SPH smoothing (from 3D and 2D maps)

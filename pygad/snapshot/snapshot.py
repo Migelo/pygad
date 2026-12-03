@@ -435,7 +435,8 @@ class Snapshot:
             if name != new_name:
                 if environment.verbose >= environment.VERBOSE_TALKY \
                         and new_name.lower() != name.strip().lower():
-                    print(f'renamed block "{name}" to {new_name}')
+                    environment.log(environment.VERBOSE_TALKY,
+                                    f'renamed block "{name}" to {new_name}')
                 del s._block_avail[name]  # blocks should not appear twice
         # now the mass block is named 'mass' for all cases (HDF5 or other)
         s._block_avail['mass'] = [n > 0 for n in s._N_part]
@@ -890,8 +891,6 @@ class Snapshot:
 
         from .sim_arr import SimArr
         if "Volume" not in self.gas.loadable_blocks():
-            print(np.shape(self.gas["pos"]), np.shape(
-                self.gas["mass"]), np.shape(self.gas["rho"]))
             self.gas["Volume"] = self.gas["mass"] / self.gas["rho"]
         hsml = SimArr(
             np.cbrt(0.75 * self.gas["Volume"] / np.pi), "ckpc h_0**-1", snap=self)
@@ -1145,7 +1144,7 @@ class Snapshot:
             raise ValueError(f"There is no block '{name}' to load!")
 
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('load block {}{}...'.format(f'"{root._load_name[name]}" as '
+            environment.log(environment.VERBOSE_NORMAL, 'load block {}{}...'.format(f'"{root._load_name[name]}" as '
                                           if environment.verbose >= environment.VERBOSE_TALKY else '',
                                           name), end=' ')
             sys.stdout.flush()
@@ -1182,17 +1181,17 @@ class Snapshot:
         block = block.view(SimArr)
         block._snap = weakref.ref(self)
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('done.')
+            environment.log(environment.VERBOSE_NORMAL, 'done.')
             sys.stdout.flush()
 
         if self.load_double_prec and block.dtype.kind == 'f' \
                 and block.dtype != 'float64':
             if environment.verbose >= environment.VERBOSE_TALKY:
-                print('convert to double precision...', end=' ')
+                environment.log(environment.VERBOSE_TALKY, 'convert to double precision...', end=' ')
                 sys.stdout.flush()
             block = block.astype(np.float64)
             if environment.verbose >= environment.VERBOSE_TALKY:
-                print('done.')
+                environment.log(environment.VERBOSE_TALKY, 'done.')
                 sys.stdout.flush()
 
         if root._phys_units_requested:
@@ -1204,11 +1203,11 @@ class Snapshot:
         for trans in root._trans_at_load:
             if name in trans._change:
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print(f'apply stored {trans.__class__.__name__} to block {name}...', end=' ')
+                    environment.log(environment.VERBOSE_NORMAL, f'apply stored {trans.__class__.__name__} to block {name}...', end=' ')
                     sys.stdout.flush()
                 trans.apply_to_block(name, host)
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print('done.')
+                    environment.log(environment.VERBOSE_NORMAL, 'done.')
                     sys.stdout.flush()
 
         # if there are still dependent blocks, add them as dependencies and
@@ -1273,7 +1272,7 @@ class Snapshot:
                     dep_blocks[dep] = host._host_derive_block(dep, False)
 
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('derive block {}{}...'.format(name, f' := "{rule}"'
+            environment.log(environment.VERBOSE_NORMAL, 'derive block {}{}...'.format(name, f' := "{rule}"'
                                             if environment.verbose >= environment.VERBOSE_TALKY else ''), end=' ')
             sys.stdout.flush()
         block = host.get(
@@ -1283,7 +1282,7 @@ class Snapshot:
                 host[dep].dependencies.add(name)
             host._blocks[name] = block
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('done.')
+            environment.log(environment.VERBOSE_NORMAL, 'done.')
             sys.stdout.flush()
 
         self._root._cache_derived = orig_caching_state
@@ -1367,11 +1366,13 @@ class Snapshot:
             if environment.verbose >= environment.VERBOSE_TALKY or (
                     environment.verbose >= environment.VERBOSE_NORMAL
                     and name == 'age'):
-                print(f'convert block {name} to physical units...', end=' ')
+                environment.log(environment.VERBOSE_NORMAL if name == 'age'
+                                else environment.VERBOSE_TALKY,
+                                f'convert block {name} to physical units...', end=' ')
                 sys.stdout.flush()
             block.convert_to(phys_units, subs=self)
             if environment.verbose >= environment.VERBOSE_TALKY:
-                print('done.')
+                environment.log(environment.VERBOSE_TALKY, 'done.')
                 sys.stdout.flush()
 
     def to_physical_units(self, on_load=True):
@@ -1406,12 +1407,12 @@ class Snapshot:
 
         # convert the boxsize
         if environment.verbose >= environment.VERBOSE_TALKY:
-            print('convert boxsize to physical units...', end=' ')
+            environment.log(environment.VERBOSE_TALKY, 'convert boxsize to physical units...', end=' ')
             sys.stdout.flush()
         root._boxsize.convert_to(
             root._boxsize.units.free_of_factors(['a', 'h_0']), subs=root)
         if environment.verbose >= environment.VERBOSE_TALKY:
-            print('done.')
+            environment.log(environment.VERBOSE_TALKY, 'done.')
             sys.stdout.flush()
 
     def load_all_blocks(self):

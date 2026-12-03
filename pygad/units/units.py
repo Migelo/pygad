@@ -542,7 +542,7 @@ def define_from_cfg(config, allow_redef=False, warn=True, undefine_old=True):
         raise OSError(f'Config file "{config}" does not exist!')
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f'reading units definitions from "{cfg_path.name}"')
+        environment.log(environment.VERBOSE_NORMAL, f'reading units definitions from "{cfg_path.name}"')
 
     cfg = ConfigParser(allow_no_value=True, inline_comment_prefixes=('#', ';'))
     # new to python3. ignores comments at end of values

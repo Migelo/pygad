@@ -252,7 +252,7 @@ def Octree(pos_data, idx=None, center=None, world_size=None):
         return Octree(s['pos'], center=[bz / 2.] * 3, world_size=bz)
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print(f'build a Octree with {utils.nice_big_num_str(len(pos_data))} positions')
+        environment.log(environment.VERBOSE_TALKY, f'build a Octree with {utils.nice_big_num_str(len(pos_data))} positions')
         sys.stdout.flush()
 
     if center is None:
@@ -283,7 +283,7 @@ def Octree(pos_data, idx=None, center=None, world_size=None):
         root.insert(i, pos_data)
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print('done.')
+        environment.log(environment.VERBOSE_TALKY, 'done.')
         sys.stdout.flush()
 
     return root

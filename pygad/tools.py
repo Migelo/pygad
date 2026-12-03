@@ -234,7 +234,7 @@ def prepare_zoom(
         s = Snapshot(s, load_double_prec=load_double_prec)
     gal_R200 = float(gal_R200)
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print("prepare zoomed-in", s)
+        environment.log(environment.VERBOSE_TACITURN, "prepare zoomed-in", s)
 
     # read info file (if required)
     if mode in ["auto", "info"]:
@@ -258,7 +258,7 @@ def prepare_zoom(
                 info = None
             else:
                 if environment.verbose >= environment.VERBOSE_TACITURN:
-                    print("read info file from:", info)
+                    environment.log(environment.VERBOSE_TACITURN, "read info file from:", info)
                 info = read_info_file(info)
         if info is None:
             if mode == "auto":
@@ -333,15 +333,15 @@ def prepare_zoom(
     # center in space
     if center is None:
         if environment.verbose >= environment.VERBOSE_TACITURN:
-            print("no center found -- do not center")
+            environment.log(environment.VERBOSE_TACITURN, "no center found -- do not center")
     else:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print("center at:", center)
+            environment.log(environment.VERBOSE_NORMAL, "center at:", center)
         Translation(-center).apply(s)
         # center the velocities
         vel_center = mass_weighted_mean(s[s["r"] < "1 kpc"], "vel")
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print("center velocities at:", vel_center)
+            environment.log(environment.VERBOSE_NORMAL, "center velocities at:", vel_center)
         s["vel"] -= vel_center
 
     # center galaxy on central supermassive black hole(s)
@@ -350,11 +350,11 @@ def prepare_zoom(
         search_ball = s[BallMask(str(bh_search_rad_kpc) + " kpc")]
         if search_ball.bh["mass"].size == 0:  # No BH
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print("No black holes found, center stays the same.")
+                environment.log(environment.VERBOSE_NORMAL, "No black holes found, center stays the same.")
         else:
             if search_ball.bh["mass"].size > 1:  # >1 BHs
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print(
+                    environment.log(environment.VERBOSE_NORMAL, 
                         "WARNING: Multiple black holes within the central kpc, centering on their center of mass"
                     )
                 # selecting the most massive black hole
@@ -365,14 +365,14 @@ def prepare_zoom(
                     search_ball.bh["vel"], axis=0, weights=search_ball.bh["mass"]
                 )
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print("Center of mass: " + str(bhpos))
-                    print("Velocity of center of mass: " + str(bhvel))
+                    environment.log(environment.VERBOSE_NORMAL, "Center of mass: " + str(bhpos))
+                    environment.log(environment.VERBOSE_NORMAL, "Velocity of center of mass: " + str(bhvel))
             else:  # 1 BH
                 bhpos = search_ball.bh["pos"][0]
                 bhvel = search_ball.bh["vel"][0]
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print("Central black hole position: " + str(bhpos))
-                    print("Central black hole velocity: " + str(bhvel))
+                    environment.log(environment.VERBOSE_NORMAL, "Central black hole position: " + str(bhpos))
+                    environment.log(environment.VERBOSE_NORMAL, "Central black hole velocity: " + str(bhvel))
             s["pos"] = s["pos"] - bhpos
             s["vel"] = s["vel"] - bhvel
 
@@ -382,34 +382,34 @@ def prepare_zoom(
         M200 = info["M200"]
     else:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print("derive virial information")
+            environment.log(environment.VERBOSE_NORMAL, "derive virial information")
         R200, M200 = virial_info(s)
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print("R200:", R200)
-        print("M200:", M200)
+        environment.log(environment.VERBOSE_NORMAL, "R200:", R200)
+        environment.log(environment.VERBOSE_NORMAL, "M200:", M200)
     halo = s[BallMask(R200, sph_overlap=sph_overlap_mask)]
 
     # orientate at the reduced inertia tensor of the baryons wihtin 10 kpc
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print("orientate", end=" ")
+        environment.log(environment.VERBOSE_NORMAL, "orientate", end=" ")
     if mode == "info":
         if "I_red(gal)" in info:
             redI = info["I_red(gal)"]
             if redI is not None:
                 redI = redI.reshape((3, 3))
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print("at the galactic red. inertia tensor from info file")
+                environment.log(environment.VERBOSE_NORMAL, "at the galactic red. inertia tensor from info file")
             if environment.verbose >= environment.VERBOSE_TALKY:
-                print(redI)
+                environment.log(environment.VERBOSE_TALKY, redI)
             mode, qty = "red I", redI
         else:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print("at angular momentum of the galaxtic baryons from info file:")
+                environment.log(environment.VERBOSE_NORMAL, "at angular momentum of the galaxtic baryons from info file:")
             mode, qty = "vec", info["L_baryons"]
         orientate_at(s, mode, qty=qty, total=True)
     else:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print(f"at red. inertia tensor of the baryons within {gal_R200:.3f}*R200")
+            environment.log(environment.VERBOSE_NORMAL, f"at red. inertia tensor of the baryons within {gal_R200:.3f}*R200")
         orientate_at(
             shrink_on[BallMask(gal_R200 * R200, sph_overlap=False)], "red I", total=True
         )
@@ -418,7 +418,7 @@ def prepare_zoom(
     gal = s[BallMask(gal_R200 * R200, sph_overlap=sph_overlap_mask)]
     Ms = gal.stars["mass"].sum()
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print("M*:  ", Ms)
+        environment.log(environment.VERBOSE_NORMAL, "M*:  ", Ms)
 
     if len(gal) == 0:
         gal = None
@@ -444,7 +444,7 @@ def prepare_zoom(
             star_form = None
         else:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print("read star formation file from:", star_form)
+                environment.log(environment.VERBOSE_NORMAL, "read star formation file from:", star_form)
             fill_star_from_info(s, star_form, fill_undefined_nan=fill_undefined_nan)
 
     if gas_trace == "deduce":
@@ -474,7 +474,7 @@ def prepare_zoom(
             gas_trace = None
         else:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print("read gas trace file from:", gas_trace)
+                environment.log(environment.VERBOSE_NORMAL, "read gas trace file from:", gas_trace)
             if gas_traced_dervied_blocks is None:
                 gas_traced_dervied_blocks = gas_traced_blocks == "all"
             fill_gas_from_traced(
@@ -521,7 +521,7 @@ def fill_star_from_info(snap, fname, fill_undefined_nan=True, dtypes=None, units
     stars = snap.root.stars
 
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print(f"reading the star formation information from {fname}...")
+        environment.log(environment.VERBOSE_TACITURN, f"reading the star formation information from {fname}...")
     # prepare the type of data
     if dtypes is None:
         dtypes = [
@@ -540,7 +540,7 @@ def fill_star_from_info(snap, fname, fill_undefined_nan=True, dtypes=None, units
     SFI = np.loadtxt(fname, skiprows=1, dtype=dtypes)
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print("testing if the IDs match the (root) snapshot...")
+        environment.log(environment.VERBOSE_TALKY, "testing if the IDs match the (root) snapshot...")
     SFI_IDs = SFI["ID"]
     # test uniqueness
     if not stars.IDs_unique():
@@ -580,7 +580,7 @@ def fill_star_from_info(snap, fname, fill_undefined_nan=True, dtypes=None, units
         if name == "ID":
             continue
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print(
+            environment.log(environment.VERBOSE_NORMAL, 
                 f'adding the new block "{name}" (units:{units.get(name, None)}, type:{dtypes[name]})...'
             )
         stars[name] = UnitArr(
@@ -634,7 +634,7 @@ def read_traced_gas(filename, types=None):
     """
     filename = os.path.expanduser(filename)
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f'read gas trace file "{filename}"...')
+        environment.log(environment.VERBOSE_NORMAL, f'read gas trace file "{filename}"...')
         sys.stdout.flush()
     import pickle as pickle
 
@@ -649,7 +649,7 @@ def read_traced_gas(filename, types=None):
             types = [types]
         types = set(types)
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print("restructure by type...")
+        environment.log(environment.VERBOSE_TALKY, "restructure by type...")
         sys.stdout.flush()
     # structure the data into sub-lists
     # (re-)enter:   5 elements
@@ -775,7 +775,7 @@ def fill_gas_from_traced(
     if isinstance(data, str):
         filename = data
         if environment.verbose >= environment.VERBOSE_TACITURN:
-            print(f"reading the gas trace information from {filename}...")
+            environment.log(environment.VERBOSE_TACITURN, f"reading the gas trace information from {filename}...")
         data = read_traced_gas(data)
     else:
         filename = "<given data>"
@@ -785,7 +785,7 @@ def fill_gas_from_traced(
     data = dict([i for i in iter(data.items()) if i[1][0][0] in gas_type])
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print("test IDs and find matching IDs...")
+        environment.log(environment.VERBOSE_TALKY, "test IDs and find matching IDs...")
     if len(set(data.keys()) - set(gas["ID"])) > 0:
         raise RuntimeError(
             f'Traced gas IDs in "{filename}" have '
@@ -796,20 +796,20 @@ def fill_gas_from_traced(
 
     trmask = np.array([(ID in tracedIDs) for ID in gas["ID"]], dtype=bool)
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print(
+        environment.log(environment.VERBOSE_TALKY, 
             f"  found {nice_big_num_str(len(tracedIDs))} (of {nice_big_num_str(len(data))})",
             end=" ",
         )
-        print("traced IDs that are in the snapshot")
+        environment.log(environment.VERBOSE_TALKY, "traced IDs that are in the snapshot")
 
     def add_block(name, block):
         if name in add_blocks:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print(f'  "{name}"')
+                environment.log(environment.VERBOSE_NORMAL, f'  "{name}"')
             gas[name] = block
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print("adding the blocks:")
+        environment.log(environment.VERBOSE_NORMAL, "adding the blocks:")
 
     trididx = np.argsort(list(data.keys()))
     gididx = np.argsort(gas["ID"])
@@ -831,7 +831,7 @@ def fill_gas_from_traced(
     add_block("num_recycled", num_recycled)
     set_N_cycles = set(n_cyc)
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print("  +++ number of recycles that occured:", set_N_cycles, "+++")
+        environment.log(environment.VERBOSE_TALKY, "  +++ number of recycles that occured:", set_N_cycles, "+++")
 
     # Create blocks with shape (N, max(recycl)+1) for traced quantities at the
     # events of entering the region. N is the number of the gas particles. Each
@@ -1012,7 +1012,7 @@ def fill_derived_gas_trace_qty(snap, units=None, invalid=0.0):
         # TODO: angmom units
         units = dict(TIME="a_form", MASS="Msol", TEMP="K", ANGMOM=None, POS="kpc")
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print("adding blocks that can be derived from the gas trace blocks:")
+        environment.log(environment.VERBOSE_NORMAL, "adding blocks that can be derived from the gas trace blocks:")
 
     gas = snap.gas
 
@@ -1023,7 +1023,7 @@ def fill_derived_gas_trace_qty(snap, units=None, invalid=0.0):
     # each (full) cycle takes some given time
     if max_N_cycle > 0:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('  "out_time",')
+            environment.log(environment.VERBOSE_NORMAL, '  "out_time",')
         ejected = gas["ejection_time"][:, :-1]
         infall = gas["infall_time"][:, 1:]
         gas["out_time"] = infall - ejected
@@ -1051,7 +1051,7 @@ def fill_derived_gas_trace_qty(snap, units=None, invalid=0.0):
         ("T_at_last_infall", "T_at_infall"),
     ]:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print(f'  "{last}"')
+            environment.log(environment.VERBOSE_NORMAL, f'  "{last}"')
         gas[last] = UnitArr(
             np.empty(len(gas), dtype=gas[alle].dtype), units=gas[alle].units
         )
@@ -1072,7 +1072,7 @@ def fill_derived_gas_trace_qty(snap, units=None, invalid=0.0):
         ("T_at_last_ejection", "T_at_ejection"),
     ]:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print(f'  "{last}"')
+            environment.log(environment.VERBOSE_NORMAL, f'  "{last}"')
         gas[last] = UnitArr(
             np.empty(len(gas), dtype=gas[alle].dtype), units=gas[alle].units
         )

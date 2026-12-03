@@ -121,9 +121,8 @@ def plot_map(m, colors=None, extent=None, vlim=None, clim=None,
     if m.ndim != 2:
         raise ValueError('Map has to be 2-dim.!')
     if colors is not None and colors.shape != m.shape:
-        print (colors)
-        print (colors.shape, m.shape)
-        raise ValueError('Color map shape does not match!')
+        raise ValueError(f'Color map shape {colors.shape} does not match the '
+                         f'map shape {m.shape}!')
     extent, Npx, res = grid_props(extent=extent, Npx=m.shape, dim=2)
 
     if cmap is None:
@@ -136,15 +135,15 @@ def plot_map(m, colors=None, extent=None, vlim=None, clim=None,
         extent.convert_to(scaleunits, subs=subs)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('plot a map - parameters:')
-        print('  Npx:           ', m.Npx)
-        print('  colors:        ', (colors is not None))
-        print('  extent:        ', repr(extent).replace('\n        ', ''))
-        print('  surface_dens:  ', surface_dens)
-        print('  csurf_dens:    ', csurf_dens)
-        print('  logscale:      ', logscale)
-        print('  clogscale:     ', clogscale)
-        print('  [...]')
+        environment.log(environment.VERBOSE_NORMAL, 'plot a map - parameters:')
+        environment.log(environment.VERBOSE_NORMAL, '  Npx:           ', m.Npx)
+        environment.log(environment.VERBOSE_NORMAL, '  colors:        ', (colors is not None))
+        environment.log(environment.VERBOSE_NORMAL, '  extent:        ', repr(extent).replace('\n        ', ''))
+        environment.log(environment.VERBOSE_NORMAL, '  surface_dens:  ', surface_dens)
+        environment.log(environment.VERBOSE_NORMAL, '  csurf_dens:    ', csurf_dens)
+        environment.log(environment.VERBOSE_NORMAL, '  logscale:      ', logscale)
+        environment.log(environment.VERBOSE_NORMAL, '  clogscale:     ', clogscale)
+        environment.log(environment.VERBOSE_NORMAL, '  [...]')
 
     if surface_dens:
         m = m / np.prod(res)
@@ -446,33 +445,33 @@ def image(s, qty=None, av=None, units=None, logscale=None, surface_dens=None,
         scaleunits = Unit(scaleunits)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('plot a map - parameters:')
+        environment.log(environment.VERBOSE_NORMAL, 'plot a map - parameters:')
         if isinstance(qty,str) or qty is None:
-            print('  qty:         ', qty)
+            environment.log(environment.VERBOSE_NORMAL, '  qty:         ', qty)
         else:
-            print('  qty:         ', type(qty))
+            environment.log(environment.VERBOSE_NORMAL, '  qty:         ', type(qty))
         if isinstance(av,str) or av is None:
-            print('  av:          ', av)
+            environment.log(environment.VERBOSE_NORMAL, '  av:          ', av)
         else:
-            print('  av:          ', type(av))
+            environment.log(environment.VERBOSE_NORMAL, '  av:          ', type(av))
         if isinstance(colors,str) or colors is None:
-            print('  colors:      ', colors)
+            environment.log(environment.VERBOSE_NORMAL, '  colors:      ', colors)
         else:
-            print('  colors:      ', type(colors))
+            environment.log(environment.VERBOSE_NORMAL, '  colors:      ', type(colors))
         if isinstance(colors_av,str) or colors_av is None:
-            print('  colors_av:   ', colors_av)
+            environment.log(environment.VERBOSE_NORMAL, '  colors_av:   ', colors_av)
         else:
-            print('  colors_av:   ', type(colors_av))
+            environment.log(environment.VERBOSE_NORMAL, '  colors_av:   ', type(colors_av))
         if reduction is None:
-            print('  field:       ', field)
-            print('  surface_dens:', surface_dens)
+            environment.log(environment.VERBOSE_NORMAL, '  field:       ', field)
+            environment.log(environment.VERBOSE_NORMAL, '  surface_dens:', surface_dens)
         else:
-            print('  field:       ', 'ignored')
-            print('  surface_dens:', 'ignored')
-        print('  logscale:    ', logscale)
-        print('  clogscale:   ', clogscale)
-        print('  reduction:   ', reduction)
-        print('  [...]')
+            environment.log(environment.VERBOSE_NORMAL, '  field:       ', 'ignored')
+            environment.log(environment.VERBOSE_NORMAL, '  surface_dens:', 'ignored')
+        environment.log(environment.VERBOSE_NORMAL, '  logscale:    ', logscale)
+        environment.log(environment.VERBOSE_NORMAL, '  clogscale:   ', clogscale)
+        environment.log(environment.VERBOSE_NORMAL, '  reduction:   ', reduction)
+        environment.log(environment.VERBOSE_NORMAL, '  [...]')
 
     # create luminance map
     if len(s) == 0:
@@ -699,13 +698,13 @@ def over_plot_species_phases(s, species=None, extent=None, enclose=0.8,
         phase_kwargs = dict()
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('plot temperature-density distribution of:')
-        print('  ', species)
-        print('...')
+        environment.log(environment.VERBOSE_NORMAL, 'plot temperature-density distribution of:')
+        environment.log(environment.VERBOSE_NORMAL, '  ', species)
+        environment.log(environment.VERBOSE_NORMAL, '...')
 
     if ax is None:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('plot underlying overall phase-diagram...')
+            environment.log(environment.VERBOSE_NORMAL, 'plot underlying overall phase-diagram...')
         if 'qty' not in phase_kwargs:       phase_kwargs['qty'] = 'mass'
         if 'showcbar' not in phase_kwargs:  phase_kwargs['showcbar'] = True
         if 'cmap' not in phase_kwargs:      phase_kwargs['cmap'] = 'gray_r'
@@ -726,7 +725,7 @@ def over_plot_species_phases(s, species=None, extent=None, enclose=0.8,
     for n,spec in enumerate(species):
         label = species_labels[n]
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print(f'plot distribution of {label}...')
+            environment.log(environment.VERBOSE_NORMAL, f'plot distribution of {label}...')
         c = colors[n%len(colors)]
         ls = linestyles[n%len(linestyles)]
         sub = s.gas.get(spec)
@@ -754,7 +753,7 @@ def over_plot_species_phases(s, species=None, extent=None, enclose=0.8,
             txt_pos += 0.12
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('all done')
+        environment.log(environment.VERBOSE_NORMAL, 'all done')
     return fig, ax
 
 def vec_field(s, qty, extent, field=False, av=None, reduction=None,

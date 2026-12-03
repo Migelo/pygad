@@ -1323,7 +1323,7 @@ def find_regions(
             break
 
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print(f"Found {len(regions_l)} detection regions")
+        environment.log(environment.VERBOSE_TACITURN, f"Found {len(regions_l)} detection regions")
     return np.array(regions_l), np.array(regions_i), det_ratio
 
 
@@ -1475,7 +1475,7 @@ def find_regions_sat(
                 break
 
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print(f"Found {len(regions_l)} saturated regions")
+        environment.log(environment.VERBOSE_TACITURN, f"Found {len(regions_l)} saturated regions")
 
     # bounding_regions_i = [regions_i[0]-10,regions_i[-1]+10]
     return np.array(regions_l), np.array(regions_i), np.array(bounding_regions_i)

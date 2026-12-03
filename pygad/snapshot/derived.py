@@ -158,7 +158,7 @@ def read_derived_rules(config, delete_old=False):
         raise OSError(f'Config file "{config}" does not exist!')
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f'reading config file "{filename}"')
+        environment.log(environment.VERBOSE_NORMAL, f'reading config file "{filename}"')
 
     cfg = ConfigParser(allow_no_value=True, inline_comment_prefixes=('#', ';'))
     cfg.optionxform = str

@@ -342,7 +342,7 @@ def flow_history(s, qty='mass', inout='infall', recycles='first/re',
     kwargs['linewidth'] = kwargs.get('linewidth', 2)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f"calculate the total {'inflow' if inout == 'infall' else 'outflow'} rates...")
+        environment.log(environment.VERBOSE_NORMAL, f"calculate the total {'inflow' if inout == 'infall' else 'outflow'} rates...")
         sys.stdout.flush()
     max_N_cycle = min( np.max(g['num_recycled']), max_cycle )
     t_edges = np.linspace(0, float(g.cosmology.universe_age()), kwargs['N']+1)
@@ -379,7 +379,7 @@ def flow_history(s, qty='mass', inout='infall', recycles='first/re',
     dt = t_edges[1:]-t_edges[:-1]
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f"calculate the individual {'inflow' if inout == 'infall' else 'outflow'} rates and plot...")
+        environment.log(environment.VERBOSE_NORMAL, f"calculate the individual {'inflow' if inout == 'infall' else 'outflow'} rates and plot...")
         sys.stdout.flush()
     if 'ax' in kwargs:
         ax = kwargs['ax']
