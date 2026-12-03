@@ -441,7 +441,7 @@ def smooth(grid, sml, kernel, bndrymode='constant'):
     x = np.array(x)
     dists = np.sqrt(np.sum(x ** 2, axis=0))
     conv_grid = kernel(dists.ravel())
-    conv_grid = conv_grid.reshape((pxs, pxs))
+    conv_grid = conv_grid.reshape((pxs,) * D)
     conv_grid /= np.sum(conv_grid)
     smooth = convolve(grid, conv_grid, mode=bndrymode)
 

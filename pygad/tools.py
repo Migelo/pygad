@@ -677,10 +677,10 @@ def read_traced_gas(filename, types=None):
         # assert len(sub) % 15 == 0
         new = [[tt, len(sub) / 15]]
         new += [e[:5]]
-        for re in np.array(sub).reshape(((len(e) - t) // 15, 15)):
-            new += [re[:6]]
-            new += [re[6:10]]
-            new += [re[10:]]
+        for rec in np.array(sub).reshape(((len(e) - t) // 15, 15)):
+            new += [rec[:6]]
+            new += [rec[6:10]]
+            new += [rec[10:]]
         if t == 5:  # gas in region (with possible recycles)
             pass
         elif t == 9:  # turned in the region into a star
@@ -1175,21 +1175,21 @@ def read_pyigm_COS_halos_EWs(
 
     cos_halos = cos_halos.COSHalos()
     data = {trans: [] for trans in transitions}
-    for sys in cos_halos:
-        sys = sys.to_dict()
-        Mhalo = sys["galaxy"]["halo_mass"]
-        Mstars = sys["galaxy"]["stellar_mass"]
-        sSFR = sys["galaxy"]["ssfr"]
-        Rvir = sys["galaxy"]["rvir"]
-        for component in sys["igm_sys"]["components"]:
-            for line in sys["igm_sys"]["components"][component]["lines"]:
-                tname = sys["igm_sys"]["components"][component]["lines"][line]["name"]
+    for absorber in cos_halos:
+        absorber = absorber.to_dict()
+        Mhalo = absorber["galaxy"]["halo_mass"]
+        Mstars = absorber["galaxy"]["stellar_mass"]
+        sSFR = absorber["galaxy"]["ssfr"]
+        Rvir = absorber["galaxy"]["rvir"]
+        for component in absorber["igm_sys"]["components"]:
+            for line in absorber["igm_sys"]["components"][component]["lines"]:
+                tname = absorber["igm_sys"]["components"][component]["lines"][line]["name"]
                 if tname in transitions:
-                    EW = sys["igm_sys"]["components"][component]["lines"][line][
+                    EW = absorber["igm_sys"]["components"][component]["lines"][line][
                         "attrib"
                     ]["EW"]["value"]
                     data[tname].append(
-                        [sys["z"], sys["rho"], EW, Mhalo, Mstars, sSFR, Rvir]
+                        [absorber["z"], absorber["rho"], EW, Mhalo, Mstars, sSFR, Rvir]
                     )
     for trans, d in data.items():
         if len(d) == 0:

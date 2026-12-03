@@ -55,12 +55,6 @@ __version__ = "2.1.0.dev0-pygadmod"
 __date__ = "2016-01-25"
 
 try:
-    str
-except NameError:
-    # Python 3.x compatibility
-    str = str
-
-try:
     iteritems = dict.iteritems
 except AttributeError:
     # Python 3.x compatibility
@@ -243,7 +237,7 @@ def show_most_common_types(
         file.write(f'{name:<{width}} {int(count)}\n')
 
 
-def show_growth(limit=10, peak_stats={}, shortnames=True, file=sys.stdout):
+def show_growth(limit=10, peak_stats={}, shortnames=True, file=sys.stdout):  # noqa: B006 -- the default dict deliberately keeps the peaks between calls
     """Show the increase in peak object counts since last call.
 
     Limits the output to ``limit`` largest deltas.  You may set ``limit`` to
@@ -588,7 +582,7 @@ def show_chain(*chains, **kw):
     backrefs = kw.pop('backrefs', True)
     chains = [chain for chain in chains if chain]  # remove empty ones
 
-    def in_chains(x, ids=set(map(id, itertools.chain(*chains)))):
+    def in_chains(x, ids=set(map(id, itertools.chain(*chains)))):  # noqa: B006,B008 -- evaluated once per call of the enclosing function
         return id(x) in ids
 
     max_depth = max(list(map(len, chains))) - 1

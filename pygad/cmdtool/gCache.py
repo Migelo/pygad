@@ -252,7 +252,7 @@ def load_command(script_file):
     if script_file == '':
         return command_str
     filename = script_file
-    if len(script_file) > 3 and script_file[:-3].lower() != '.py':
+    if not script_file.lower().endswith('.py'):
         filename = filename + '.py'
     try:
         with open(filename) as myfile:
@@ -261,7 +261,7 @@ def load_command(script_file):
             intent = ''
             for line in myfile:
                 if len(line) >= 3 and line[:3] == "def": ignore = False
-                if line.find('__name__') >= 0 and line.find('__main__'):
+                if line.find('__name__') >= 0 and line.find('__main__') >= 0:
                     ignore = False
                 elif len(line) >= 15 and line[:15] == "# gcache3-init:":
                     ignore = True
@@ -375,7 +375,7 @@ if __name__ == '__main__' or __name__ == 'pygad.cmdtool.gCache': # imported by c
 
     if len(dirlist) == 0:
         print('WARNING: no snapshots directories found - stopping', file=sys.stderr)
-        exit(1)
+        sys.exit(1)
 
     for snap_dir in dirlist:
         snap_restart_destination = snap_dir + '/' + args.profile
@@ -414,7 +414,7 @@ if __name__ == '__main__' or __name__ == 'pygad.cmdtool.gCache': # imported by c
                 args.end = find_first_snapshot(args, snap_dir)
             if snap_num == args.end:
                 print('WARNING: no snapshot to process last =', snap_num, ' end =', args.end, file=sys.stderr)
-                exit(1)
+                sys.exit(1)
 
             print('restart: snapshot ', args.start, args.end)
 

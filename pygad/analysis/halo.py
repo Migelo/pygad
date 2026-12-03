@@ -555,7 +555,7 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
                                    f"do not match: {bz} vs. {snap.boxsize}")
     except RuntimeError as e:
         if ignore_inconsistency:
-            print('WARNING:', e.message)
+            print('WARNING:', e)
         else:
             raise
 
@@ -1070,11 +1070,6 @@ def generate_FoF_catalogue(s, l=None, calc='all', FoF=None, exclude=None,
     else:
         N_FoF = len(set(FoF)) - 1
 
-    from ..utils import DevNull
-    if verbose >= environment.VERBOSE_NORMAL and progressbar:
-        outfile = sys.stdout
-    else:
-        outfile = DevNull()
     halos = []
     # with ProgressBar(
     #        range(min(N_FoF, max_halos) if exclude is None else N_FoF),
@@ -1126,7 +1121,6 @@ def find_most_massive_progenitor(s, halos, h0):
     '''
     if len(halos) == 0:
         return None
-    print(h0, h0.mass)
     h0_mass = h0.mass.in_units_of(halos[0].mass.units, subs=s)
 
     # propably one of the closest halos (with at least 10% of the mass), find them
@@ -1134,15 +1128,14 @@ def find_most_massive_progenitor(s, halos, h0):
     min_mass = 0.1 * h0_mass
     min_mass.convert_to(halos[0].mass.units, subs=s)
     h0_com = h0.com.in_units_of(halos[0].com.units, subs=s)
-    for i in range(3):
+    for _ in range(3):
         close = None
         close_d = np.inf
         for h in halos:
+            if any(h is nh for nh in closest):
+                continue    # already found
             d = np.linalg.norm(h.com - h0_com)
             if d < close_d and h.mass > min_mass:
-                for nh in closest:
-                    if h is nh:
-                        continue
                 close = h
                 close_d = d
         if close is not None:

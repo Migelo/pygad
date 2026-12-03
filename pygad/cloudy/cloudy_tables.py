@@ -428,7 +428,7 @@ class IonisationTable:
             im (AxesImage):     The image instance created.
             cbar (Colorbar):    The colorbar.
         '''
-        from ..plotting import show_image
+        from ..plotting import add_cbar, show_image
 
         if ion is None:
             plts = []

@@ -417,7 +417,7 @@ class Snapshot:
         # Process block names: make standard names lower case (except ID) and replace
         # spaces with underscores for HDF5 names. Also strip names
         s._load_name = {}
-        for name, block in list(s._block_avail.items()):
+        for name, _block in list(s._block_avail.items()):
             if s._file_handlers[0]._format == 3 \
                     and f'{name:4}' not in gadget.std_name_to_HDF5:
                 new_name = name.strip()
@@ -863,7 +863,7 @@ class Snapshot:
         removed = -1
         while removed != len(not_available):
             removed = len(not_available)
-            for name, (rule, deps) in self._derive_rule_deps.items():
+            for name, (_rule, deps) in self._derive_rule_deps.items():
                 if not (any(self._block_avail[name]) and (deps-not_available)):
                     not_available.add(name)
             for name in not_available:
@@ -1212,7 +1212,7 @@ class Snapshot:
 
         # if there are still dependent blocks, add them as dependencies and
         # invalidate them
-        for derived_name, (rule, deps) in root._derive_rule_deps.items():
+        for derived_name, (_rule, deps) in root._derive_rule_deps.items():
             if name in deps:
                 host = self.get_host_subsnap(derived_name)
                 if derived_name in host._blocks:
@@ -1434,7 +1434,7 @@ class Snapshot:
             loaded = True
 
         if derived:
-            for name, (rule, deps) in self._root._derive_rule_deps.items():
+            for name in self._root._derive_rule_deps:
                 host = self.get_host_subsnap(name)
                 if name in host._blocks:
                     del host[name]
@@ -1484,7 +1484,7 @@ class Snapshot:
                          )
         from . import derive_rules
         for n, obj in [(n, getattr(derive_rules, n)) for n in dir(derive_rules)]:
-            if hasattr(obj, '__call__'):
+            if callable(obj):
                 namespace[n] = obj
         for n, obj in [(n, getattr(physics, n)) for n in dir(physics)]:
             if isinstance(obj, UnitArr):

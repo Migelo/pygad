@@ -11,10 +11,18 @@ import matplotlib.cm
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 
 
+def _register(cmap, name):
+    # Registering a taken name raises (and force=True warns): keep the first
+    # registration when this module is executed again (reload, spawned
+    # processes re-importing it).
+    if name not in mpl.colormaps:
+        mpl.colormaps.register(name=name, cmap=cmap)
+
+
 def _create_new_listed_cm(name, data, bad='black'):
     cmap = ListedColormap(data, name=name)
     cmap = cmap.with_extremes(bad=bad)
-    mpl.colormaps.register(name=name, cmap=cmap)
+    _register(cmap, name)
     return cmap
 
 
@@ -37,7 +45,7 @@ cm_age = LinearSegmentedColormap('age',
          }
                                  )
 cm_age = cm_age.with_extremes(bad='black')
-mpl.colormaps.register(name='age', cmap=cm_age)
+_register(cm_age, 'age')
 
 cm_k_g = LinearSegmentedColormap('BlackGreen',
         {'red':   ((0.0, 0.0, 0.0),
@@ -51,7 +59,7 @@ cm_k_g = LinearSegmentedColormap('BlackGreen',
          }
                                  )
 cm_k_g = cm_k_g.with_extremes(bad='black')
-mpl.colormaps.register(name='BlackGreen', cmap=cm_k_g)
+_register(cm_k_g, 'BlackGreen')
 
 cm_k_p = LinearSegmentedColormap('BlackPurple',
         {'red':   ((0.0, 0.0, 0.0),
@@ -63,7 +71,7 @@ cm_k_p = LinearSegmentedColormap('BlackPurple',
          }
                                  )
 cm_k_p = cm_k_p.with_extremes(bad='black')
-mpl.colormaps.register(name='BlackPurple', cmap=cm_k_p)
+_register(cm_k_p, 'BlackPurple')
 
 cm_isolum = [[ 0.60650245, 0.52403835, 0.96984564],
              [ 0.60010679, 0.52742294, 0.96805436],

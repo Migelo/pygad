@@ -81,7 +81,7 @@ import sys
 import numpy as np
 from scipy.spatial.distance import cdist
 
-from .. import environment
+from .. import environment, utils
 from ..units import *
 
 
@@ -252,7 +252,7 @@ def Octree(pos_data, idx=None, center=None, world_size=None):
         return Octree(s['pos'], center=[bz / 2.] * 3, world_size=bz)
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print(f'build a Octree with {utils.nice_big_num_str(len(s))} positions')
+        print(f'build a Octree with {utils.nice_big_num_str(len(pos_data))} positions')
         sys.stdout.flush()
 
     if center is None:

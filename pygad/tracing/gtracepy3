@@ -572,7 +572,6 @@ def orientate_and_get_disc(g, args):
             print("[no galaxy -> skip]")
         return None
 
-    redI = pygad.UnitArr(pygad.analysis.reduced_inertia_tensor(g)).flatten()
     pygad.analysis.orientate_at(g, "red I", total=True)
     disc = g[pygad.DiscMask(**disc_def)]
 

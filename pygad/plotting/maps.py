@@ -734,8 +734,9 @@ def over_plot_species_phases(s, species=None, extent=None, enclose=0.8,
             raise ValueError(f'"{spec}" is not positive semi-definite!')
         sub_phase = gridbin2d(log_rho, log_T, qty=sub, extent=extent)
         M_sub = sub_phase.sum() if (frac_rel_to=='phase') else sub.sum()
-        levels = [ brentq(lambda l: sub_phase[sub_phase>l].sum()-x*M_sub,
-                          0, np.max(sub_phase), maxiter=10000 )
+        levels = [ brentq(lambda l, phase, M: phase[phase>l].sum()-M,
+                          0, np.max(sub_phase), args=(sub_phase, x*M_sub),
+                          maxiter=10000 )
                    for x in enclose ]
         ax.contour(sub_phase.view(np.ndarray).T, extent=extent.flatten(),
                    levels=levels, colors=[c]*len(levels),
@@ -889,7 +890,7 @@ def correlation_chart(variables, labels=None, title='correlations', bins=30,
         axs[x,y] = fig.add_subplot(gs[y,x])
         plot(x,y)
         for y in range(N-2,x-1,-1):
-            axs[x,y] = fig.add_subplot(gs[y,x], sharex=axs[N-1,y])
+            axs[x,y] = fig.add_subplot(gs[y,x], sharex=axs[x,N-1])
             plot(x,y)
     plt.setp([ax.get_yticklabels() for ax in axs[1:,:].flat  if ax is not None],
              visible=False)

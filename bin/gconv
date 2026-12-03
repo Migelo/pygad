@@ -13,8 +13,8 @@ parser.add_argument('dest',
                     help='The filename of the converted snapshot.')
 parser.add_argument('--format', '-f',
                     choices=['1','2','3','hdf5','HDF5'],
-                    default=470,
-                    help='The format to convert to.')
+                    default='2',
+                    help='The format to convert to (default: %(default)s).')
 parser.add_argument('--no_info_block',
                     dest='info_block',
                     action='store_false',

@@ -61,8 +61,8 @@ def fit_profiles(
     chisq_lim=2.0,
     max_lines=10,
     mode="Voigt",
-    logN_bounds=[12, 19],
-    b_bounds=[5, 200],
+    logN_bounds=(12, 19),
+    b_bounds=(5, 200),
 ):
     """
     Fit Voigt/other profiles to the given spectrum.  Begins with one
@@ -173,7 +173,7 @@ def fit_profiles(
         while n_lines < max_lines:
             params, bounds = _add_line(params, bounds, l_reg, f_reg, l0, mode)
             n_lines = int(len(params) / 3)
-            chisq_fcn = lambda *args: _chisq(*args)
+            chisq_fcn = _chisq
             soln = minimize(
                 chisq_fcn,
                 params,
@@ -213,7 +213,7 @@ def fit_profiles(
             n_lines = best_nlines
             params = params[: 3 * n_lines]
             bounds = bounds[: 3 * n_lines]
-            chisq_fcn = lambda *args: _chisq(*args)
+            chisq_fcn = _chisq
             soln = minimize(
                 chisq_fcn,
                 params,
@@ -300,17 +300,22 @@ def EquivalentWidth(fluxes, waves):
     Find the equivalent width of a line/region.
 
     Args:
-        taus (numpy array): the optical depths.
+        fluxes (numpy array): the normalised fluxes.
         waves (numpy array): list of wavelength for region.
     Returns:
         Equivalent width in units of waves.
     """
-    dEW = np.zeros(len(fluxes))
-    for i in range(1, len(fluxes) - 1):
-        dEW[i] = (1.0 - fluxes[i]) * abs(waves[i + 1] - waves[i - 1]) * 0.5
-    dEW[0] = (1.0 - fluxes[0]) * abs(waves[1] - waves[0])
-    dEW[i - 1] = (1.0 - fluxes[i - 1]) * abs(waves[i - 1] - waves[i - 2])
-    return np.sum(dEW)
+    fluxes = np.asarray(fluxes, dtype=float)
+    waves = np.asarray(waves, dtype=float)
+    if len(fluxes) < 2:
+        raise ValueError("Need at least two pixels for an equivalent width.")
+    # pixel widths: half the distance of the neighbours, one-sided at the ends
+    # (the last pixel used to be dropped and the last-but-one counted twice)
+    dl = np.empty(len(waves))
+    dl[1:-1] = 0.5 * np.abs(waves[2:] - waves[:-2])
+    dl[0] = abs(waves[1] - waves[0])
+    dl[-1] = abs(waves[-1] - waves[-2])
+    return np.sum((1.0 - fluxes) * dl)
 
 
 def find_regions(
@@ -334,7 +339,6 @@ def find_regions(
     """
 
     num_pixels = len(wavelengths)
-    pixels = list(range(num_pixels))
     min_pix = 1
     max_pix = num_pixels - 1
 
@@ -597,7 +601,6 @@ def write_lines(spec_name, line_list, starting_pixel=0):
     model_flux = np.exp(-np.clip(tau_model, -30, 30))
 
     # load data into arrays
-    region = line_list["region"]
     N = line_list["N"]
     dN = line_list["dN"]
     b = line_list["b"]
@@ -658,7 +661,6 @@ def plot_fit(
         tau_model += model_tau(line, p, waves)
     flux_model = np.exp(-np.clip(tau_model, -30, 30))
 
-    region = line_list["region"]
     N = line_list["N"]
     dN = line_list["dN"]
     b = line_list["b"]
