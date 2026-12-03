@@ -15,7 +15,7 @@ doctests:
     TestResults(failed=0, attempted=5)
     >>> print('testing module auxdata...', file=sys.stderr)
     >>> doctest.testmod(auxdata)
-    TestResults(failed=0, attempted=5)
+    TestResults(failed=0, attempted=4)
     >>> print('testing module environment...', file=sys.stderr)
     >>> doctest.testmod(environment)
     TestResults(failed=0, attempted=0)

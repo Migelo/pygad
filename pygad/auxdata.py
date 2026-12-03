@@ -8,9 +8,9 @@ extracted into the package directory the first time it is needed, e.g. when a
 snapshot in ``module_dir + 'snaps/'`` is opened or the cooling tables are read.
 To get them up front -- e.g. before working offline:
 
-    >>> import pygad
-    >>> pygad.auxdata.fetch()               # doctest: +SKIP
-    >>> pygad.auxdata.fetch('snaps')        # doctest: +SKIP
+    import pygad
+    pygad.auxdata.fetch()           # all data sets
+    pygad.auxdata.fetch('snaps')    # or just some
 
 Doctests:
     >>> sorted(DATASETS)

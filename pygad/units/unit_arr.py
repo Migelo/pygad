@@ -793,7 +793,9 @@ for f in (np.ndarray.__lt__, np.ndarray.__le__, np.ndarray.__eq__,
         res = comparison_op(self, other)
         return res
 
-
+    # functools.wraps also sets __wrapped__ to the ndarray slot wrapper, which
+    # makes the doctest finder of Python 3.11 crash (it looks for __code__)
+    del wrapper_function.__wrapped__
     setattr(UnitArr, f.__name__, wrapper_function)
 
 
