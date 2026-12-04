@@ -109,6 +109,9 @@ def age_from_form(form, subs, cosmic_time=None, cosmo=None, units='Gyr', paralle
     Args:
         form (UnitArr):     The formation times to convert. Has to be UnitArr with
                             appropiate units, i.e. '*_form' or a time unit.
+                            Times may be negative (stars that are older than the
+                            simulation); scale factors are taken absolute, since
+                            IllustrisTNG has negative ones for wind particles.
         subs (dict, Snap):  Subsitution for unit convertions. See e.g.
                             `UnitArr.convert_to` for more information.
         cosmic_time (UnitScalar):
@@ -158,11 +161,13 @@ def age_from_form(form, subs, cosmic_time=None, cosmo=None, units='Gyr', paralle
             cosmic_time = UnitScalar(snap.time, gadget.get_block_units('AGE '),
                                      subs=subs)
 
-    form = abs(form.copy().view(UnitArr))
+    form = form.copy().view(UnitArr)
 
     if str(form.units).endswith('_form]'):
         # (a ->) z -> Gyr (-> time_units)
         if form.units == 'a_form':
+            # IllustrisTNG marks wind particles by a negative scale factor
+            form = abs(form)
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 form.setfield(np.vectorize(physics.a2z)(form), dtype=form.dtype)
