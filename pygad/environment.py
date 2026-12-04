@@ -6,6 +6,7 @@ __all__ = ['git_descr', 'interactive', 'module_dir', 'can_use_h5py',
            'secure_get_h5py', 'gc_full_collect']
 
 import gc
+import logging
 import os
 import sys
 
@@ -13,7 +14,8 @@ from .utils import static_vars
 
 module_dir = os.path.dirname(__file__)+'/'
 
-def git_descr(path=os.curdir, dirty='dirty', PEP440=False):
+def git_descr(path: str | os.PathLike[str] = os.curdir, dirty: str = 'dirty',
+              PEP440: bool = False) -> str:
     """
     Get a brief description of the current git revision of a directory.
 
@@ -84,6 +86,67 @@ VERBOSE_TACITURN    = 1
 VERBOSE_NORMAL      = 2
 VERBOSE_TALKY       = 3
 verbose = VERBOSE_NORMAL if interactive else VERBOSE_QUIET
+
+# Logging
+# -------
+# pygad's diagnostics go through the logger 'pygad'. Which ones are emitted is
+# decided by `verbose` (or a function's `verbose` argument), as before; they are
+# logged with the standard logging levels (see `LOG_LEVELS`), so that a handler
+# or `logger.setLevel` can filter them further.
+# By default they are written to the current `sys.stdout`, where print() put
+# them (doctests rely on that). To send them elsewhere, replace the handler:
+#   >>> import logging, pygad
+#   >>> pygad.environment.logger.handlers[:] = [logging.FileHandler('pygad.log')]
+#   ...                                                     # doctest: +SKIP
+#: the logging level of the messages of a verbosity level
+LOG_LEVELS = {
+    VERBOSE_QUIET: logging.WARNING,
+    VERBOSE_TACITURN: logging.INFO,
+    VERBOSE_NORMAL: logging.INFO,
+    VERBOSE_TALKY: logging.DEBUG,
+}
+
+
+class _PrintHandler(logging.Handler):
+    '''
+    Write the messages like print() does: to the *current* `sys.stdout`
+    (doctest and IPython replace it), ended by the record's `end` (default
+    newline), so that 'doing this... ' and 'done.' still form one line.
+    '''
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            sys.stdout.write(self.format(record) + getattr(record, 'end', '\n'))
+        except RecursionError:
+            raise
+        except Exception:
+            self.handleError(record)
+
+
+logger = logging.getLogger('pygad')
+if not any(isinstance(h, _PrintHandler) for h in logger.handlers):
+    logger.addHandler(_PrintHandler())
+# the verbosity checks are the filter; the logger lets everything through
+logger.setLevel(logging.DEBUG)
+logger.propagate = False
+
+
+def log(level: int, *values: object, sep: str = ' ', end: str = '\n') -> None:
+    '''
+    Log a diagnostic message, with the arguments of print().
+
+    The caller decides whether to log it -- typically with
+    ``if verbose >= environment.VERBOSE_NORMAL:`` -- and passes that verbosity
+    level, which determines the logging level (see `LOG_LEVELS`).
+
+    Doctests:
+        >>> log(VERBOSE_NORMAL, 'reading', 3, 'blocks...', end=' '); log(VERBOSE_NORMAL, 'done.')
+        reading 3 blocks... done.
+        >>> logger.setLevel(logging.WARNING)    # silence pygad's diagnostics
+        >>> log(VERBOSE_NORMAL, 'not shown')
+        >>> logger.setLevel(logging.DEBUG)
+    '''
+    logger.log(LOG_LEVELS[level], sep.join(str(v) for v in values),
+               extra={'end': end}, stacklevel=2)
 allow_parallel_conversion = interactive
 
 DEFAULT_Rvir_property = 'R200_com'      # Halo property to get virial radius
@@ -114,7 +177,7 @@ class _h5py_dummy:
         return False
 
 _can_use_h5py = False
-def can_use_h5py():
+def can_use_h5py() -> bool:
     '''Test whether h5py was properly imported by secure_get_h5py.'''
     global _can_use_h5py
     return _can_use_h5py
@@ -138,7 +201,7 @@ def secure_get_h5py():
             secure_get_h5py._called = True
         return _h5py_dummy
 
-def gc_full_collect():
+def gc_full_collect() -> None:
     '''Collect all collectable garbage.'''
     # just to be sure:
     old_thresholds = gc.get_threshold()

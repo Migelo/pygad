@@ -481,13 +481,13 @@ def find_line_contributers(
     if isinstance(line, str):
         line = str(line)
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(
+        environment.log(environment.VERBOSE_NORMAL, 
             "find all necessary particles, beginning with those that have "
             + "the highest column density along the line of sight, that are "
             + f"needed for getting {100.0 * threshold:.1f}% of the total EW"
         )
         if isinstance(line, str):
-            print(f'  line "{line}" at {los}')
+            environment.log(environment.VERBOSE_NORMAL, f'  line "{line}" at {los}')
 
     if isinstance(line, str):
         line = lines[line]
@@ -510,11 +510,11 @@ def find_line_contributers(
         raise ValueError(f'Unknown `EW_space`: "{EW_space}"!')
     EW_full = EW(taus, edges)
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f"in {EW_space} space EW = {EW_full}")
+        environment.log(environment.VERBOSE_NORMAL, f"in {EW_space} space EW = {EW_full}")
 
     # bisect by percentiles
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print("finding the necessary particles...")
+        environment.log(environment.VERBOSE_NORMAL, "finding the necessary particles...")
     low, mid, high = 0.0, 50.0, 100.0
     Nlow, Nmid, Nhigh = [np.percentile(restr_column, x)
                          for x in [low, mid, high]]
@@ -539,7 +539,7 @@ def find_line_contributers(
     contributing = np.array((restr_column > Nmid), dtype=bool)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(
+        environment.log(environment.VERBOSE_NORMAL, 
             f"{utils.nice_big_num_str(np.sum(contributing))} of the {utils.nice_big_num_str(N_intersecting)} N_intersecting particles needed "
             + f"for a line with >= {100.0 * threshold:.1f}% of the EW"
         )
@@ -593,7 +593,9 @@ def mock_absorption_spectrum_of(s, los, line, vel_extent, **kwargs):
             **kwargs
         )
     else:
-        print("multiple LOS, number of LOS is ", len(los))
+        if environment.verbose >= environment.VERBOSE_NORMAL:
+            environment.log(environment.VERBOSE_NORMAL,
+                            "multiple LOS, number of LOS is ", len(los))
         return mock_absorption_spectra_multilos(
             s,
             los,
@@ -817,24 +819,24 @@ def mock_absorption_spectrum(
     Xsec = Xsec.in_units_of(l_units**2 * v_units, subs=s)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print("create a mock absorption spectrum:")
-        print("  at", los)
+        environment.log(environment.VERBOSE_NORMAL, "create a mock absorption spectrum:")
+        environment.log(environment.VERBOSE_NORMAL, "  at", los)
         if isinstance(ion, str):
-            print("  for", ion, "at lambda =", l)
+            environment.log(environment.VERBOSE_NORMAL, "  for", ion, "at lambda =", l)
         else:
-            print("  at lambda =", l)
-        print("  with oscillator strength f =", f)
-        print("  => Xsec =", Xsec)
-        print("  and atomic weight", atomwt)
-        print("  => b(T=1e4K) =", b_0 * np.sqrt(1e4))
-        print("  and a lifetime of 1/A_ki =", (1.0 / A_ki))
-        print("  => Gamma =", Gamma)
+            environment.log(environment.VERBOSE_NORMAL, "  at lambda =", l)
+        environment.log(environment.VERBOSE_NORMAL, "  with oscillator strength f =", f)
+        environment.log(environment.VERBOSE_NORMAL, "  => Xsec =", Xsec)
+        environment.log(environment.VERBOSE_NORMAL, "  and atomic weight", atomwt)
+        environment.log(environment.VERBOSE_NORMAL, "  => b(T=1e4K) =", b_0 * np.sqrt(1e4))
+        environment.log(environment.VERBOSE_NORMAL, "  and a lifetime of 1/A_ki =", (1.0 / A_ki))
+        environment.log(environment.VERBOSE_NORMAL, "  => Gamma =", Gamma)
         if v_turb is not None:
             v_perc = np.percentile(v_turb, [10, 90])
-            print(
+            environment.log(environment.VERBOSE_NORMAL, 
                 f"  and a turbulent motion per particle of v_turb ~({v_perc[0]:.1f} - {v_perc[-1]:.1f}) {v_turb.units}"
             )
-        print(f'  using kernel "{kernel}"')
+        environment.log(environment.VERBOSE_NORMAL, f'  using kernel "{kernel}"')
 
     v_edges = UnitArr(
         np.linspace(float(vel_extent[0]), float(vel_extent[1]), Nbins + 1),
@@ -916,8 +918,8 @@ def mock_absorption_spectrum(
             dV = sub["dV"].in_units_of(sub["pos"].units ** 3)
 
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print("  using an spatial extent of:", spatial_extent)
-                print(
+                environment.log(environment.VERBOSE_NORMAL, "  using an spatial extent of:", spatial_extent)
+                environment.log(environment.VERBOSE_NORMAL, 
                     f"  ... with {int(N)} bins of size {col_width}x{spatial_res}^2"
                 )
 
@@ -984,8 +986,8 @@ def mock_absorption_spectrum(
             dV = sub["dV"].in_units_of(sub["pos"].units ** 3)
 
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print("  using an spatial extent of:", spatial_extent)
-                print(f"  ... with {int(N)} bins of length {spatial_res}")
+                environment.log(environment.VERBOSE_NORMAL, "  using an spatial extent of:", spatial_extent)
+                environment.log(environment.VERBOSE_NORMAL, f"  ... with {int(N)} bins of length {spatial_res}")
 
             from ..binning import SPH_3D_to_line
 
@@ -1185,10 +1187,10 @@ def mock_absorption_spectrum(
                            2.0, weights=extinct),
                 l_edges.units,
             )
-            print("created line with:")
-            print("  EW =", EW_l)
-            print("  v0 =", v_mean)
-            print("  l0 =", l_mean)
+            environment.log(environment.VERBOSE_NORMAL, "created line with:")
+            environment.log(environment.VERBOSE_NORMAL, "  EW =", EW_l)
+            environment.log(environment.VERBOSE_NORMAL, "  v0 =", v_mean)
+            environment.log(environment.VERBOSE_NORMAL, "  l0 =", l_mean)
         except (ZeroDivisionError, ValueError):
             pass
 
@@ -1422,24 +1424,24 @@ def mock_absorption_spectra_multilos(
     Xsec = Xsec.in_units_of(l_units**2 * v_units, subs=s)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print("create a mock absorption spectrum:")
-        print(("  at", len(los_arr)), "positions ")
+        environment.log(environment.VERBOSE_NORMAL, "create a mock absorption spectrum:")
+        environment.log(environment.VERBOSE_NORMAL, ("  at", len(los_arr)), "positions ")
         if isinstance(ion, str):
-            print("  for", ion, "at lambda =", l)
+            environment.log(environment.VERBOSE_NORMAL, "  for", ion, "at lambda =", l)
         else:
-            print("  at lambda =", l)
-        print("  with oscillator strength f =", f)
-        print("  => Xsec =", Xsec)
-        print("  and atomic weight", atomwt)
-        print("  => b(T=1e4K) =", b_0 * np.sqrt(1e4))
-        print("  and a lifetime of 1/A_ki =", (1.0 / A_ki))
-        print("  => Gamma =", Gamma)
+            environment.log(environment.VERBOSE_NORMAL, "  at lambda =", l)
+        environment.log(environment.VERBOSE_NORMAL, "  with oscillator strength f =", f)
+        environment.log(environment.VERBOSE_NORMAL, "  => Xsec =", Xsec)
+        environment.log(environment.VERBOSE_NORMAL, "  and atomic weight", atomwt)
+        environment.log(environment.VERBOSE_NORMAL, "  => b(T=1e4K) =", b_0 * np.sqrt(1e4))
+        environment.log(environment.VERBOSE_NORMAL, "  and a lifetime of 1/A_ki =", (1.0 / A_ki))
+        environment.log(environment.VERBOSE_NORMAL, "  => Gamma =", Gamma)
         if v_turb is not None:
             v_perc = np.percentile(v_turb, [10, 90])
-            print(
+            environment.log(environment.VERBOSE_NORMAL, 
                 f"  and a turbulent motion per particle of v_turb ~({v_perc[0]:.1f} - {v_perc[-1]:.1f}) {v_turb.units}"
             )
-        print(f'  using kernel "{kernel}"')
+        environment.log(environment.VERBOSE_NORMAL, f'  using kernel "{kernel}"')
 
     v_edges = UnitArr(
         np.linspace(float(vel_extent[0]), float(vel_extent[1]), Nbins + 1),
@@ -1521,8 +1523,8 @@ def mock_absorption_spectra_multilos(
             dV = sub["dV"].in_units_of(sub["pos"].units ** 3)
 
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print("  using an spatial extent of:", spatial_extent)
-                print(
+                environment.log(environment.VERBOSE_NORMAL, "  using an spatial extent of:", spatial_extent)
+                environment.log(environment.VERBOSE_NORMAL, 
                     f"  ... with {int(N)} bins of size {col_width}x{spatial_res}^2"
                 )
 
@@ -1589,8 +1591,8 @@ def mock_absorption_spectra_multilos(
             dV = sub["dV"].in_units_of(sub["pos"].units ** 3)
 
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print("  using an spatial extent of:", spatial_extent)
-                print(f"  ... with {int(N)} bins of length {spatial_res}")
+                environment.log(environment.VERBOSE_NORMAL, "  using an spatial extent of:", spatial_extent)
+                environment.log(environment.VERBOSE_NORMAL, f"  ... with {int(N)} bins of length {spatial_res}")
 
             from ..binning import SPH_3D_to_line
 
@@ -1808,10 +1810,10 @@ def mock_absorption_spectra_multilos(
                            2.0, weights=extinct),
                 l_edges.units,
             )
-            print("created line with:")
-            print("  EW =", EW_l)
-            print("  v0 =", v_mean)
-            print("  l0 =", l_mean)
+            environment.log(environment.VERBOSE_NORMAL, "created line with:")
+            environment.log(environment.VERBOSE_NORMAL, "  EW =", EW_l)
+            environment.log(environment.VERBOSE_NORMAL, "  v0 =", v_mean)
+            environment.log(environment.VERBOSE_NORMAL, "  l0 =", l_mean)
         except (ZeroDivisionError, ValueError):
             pass
 
@@ -1969,7 +1971,7 @@ def fit_continuum(l, flux, noise, order=0, sigma_lim=2.0, tol=1.0e-4, max_iter=1
         f"Continuum fit done: Median (using {len(l_unabs)}/{len(l)} pixels, {int(n_iter)} iterations) is {med_contin:g}"
     )
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print("contin=", contin)
+        environment.log(environment.VERBOSE_NORMAL, "contin=", contin)
     return contin  # when converged, evaluate final polynomial to get full continuum
 
 

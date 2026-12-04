@@ -281,6 +281,8 @@ import os.path
 import sys
 import warnings
 import weakref
+from collections.abc import Mapping
+from typing import Any
 
 import numpy as np
 
@@ -288,6 +290,7 @@ from .. import auxdata, environment, gadget, physics, utils
 from ..environment import module_dir
 from ..gadget import write
 from ..units import *
+from ..units.units import UnitLike
 from ..utils import dist
 from . import derived
 
@@ -435,7 +438,8 @@ class Snapshot:
             if name != new_name:
                 if environment.verbose >= environment.VERBOSE_TALKY \
                         and new_name.lower() != name.strip().lower():
-                    print(f'renamed block "{name}" to {new_name}')
+                    environment.log(environment.VERBOSE_TALKY,
+                                    f'renamed block "{name}" to {new_name}')
                 del s._block_avail[name]  # blocks should not appear twice
         # now the mass block is named 'mass' for all cases (HDF5 or other)
         s._block_avail['mass'] = [n > 0 for n in s._N_part]
@@ -449,8 +453,11 @@ class Snapshot:
 
         return s
 
-    def __init__(self, filename, physical=False, load_double_prec=False, cosmological=None,
-                 gad_units=None, unclear_blocks=None, H_neutral_only=None):
+    def __init__(self, filename: str | os.PathLike[str], physical: bool = False,
+                 load_double_prec: bool = False, cosmological: bool | None = None,
+                 gad_units: Mapping[str, str] | None = None,
+                 unclear_blocks: str | None = None,
+                 H_neutral_only: bool | None = None) -> None:
 
         filename = os.path.expandvars(filename)
         filename = os.path.expanduser(filename)
@@ -467,30 +474,30 @@ class Snapshot:
 
         self._filename = '<none>'
         self._descriptor = 'new'
-        self._file_handlers = []
+        self._file_handlers: list[Any] = []
         self._gad_units = gadget.default_gadget_units.copy()
         if gad_units:
             self._gad_units.update(gad_units)
-        self._load_name = {}    # from attribute name to actual block
+        self._load_name: dict[str, str] = {}    # from attribute name to actual block
         # name as to use for loading
-        self._block_avail = {}    # keys are lower case, stripped names
+        self._block_avail: dict[str, Any] = {}    # keys are lower case, stripped names
         # or the hdf5 names with underscores
-        self._derive_rule_deps = {}
-        self._blocks = {}
+        self._derive_rule_deps: dict[str, Any] = {}
+        self._blocks: dict[str, Any] = {}
         self._cosmological = cosmological
         self._N_part = [0] * 6
         self._time = 1.0
         self._redshift = 0.0
-        self._boxsize = 0.0
+        self._boxsize: Any = 0.0    # a UnitArr once the header is read
         self._cosmology = physics.Planck2013()
-        self._properties = {}
+        self._properties: dict[str, Any] = {}
         self._load_double_prec = False
         self._phys_units_requested = bool(physical)
-        self._trans_at_load = []
+        self._trans_at_load: list[Any] = []
         self._root = self
         self._base = None
         self._cache_derived = derived.general['cache_derived']
-        self._always_cache = set()  # _derive_rule_deps is empty; gets
+        self._always_cache: set[str] = set()  # _derive_rule_deps is empty; gets
         # filled in Snap() with
         # derived.general['always_cache']
         # self._arepo_snap_type       = False
@@ -507,27 +514,27 @@ class Snapshot:
                        gad_units=gad_units, unclear_blocks=unclear_blocks, H_neutral_only=H_neutral_only)
 
     @property
-    def filename(self):
+    def filename(self) -> str:
         '''The absolut path of the snapshot. For multiple files, omitting the
         numbers in the filename, so that it can be reused for loading.'''
         return self._root._filename
 
     @property
-    def descriptor(self):
+    def descriptor(self) -> str:
         '''A short description of the origin of the (sub-)snapshot.'''
         return self._descriptor
 
     @property
-    def gadget_units(self):
+    def gadget_units(self) -> dict[str, str]:
         return self._root._gad_units.copy()
 
     @property
-    def cosmological(self):
+    def cosmological(self) -> bool | None:
         '''Is the simulation cosmological?'''
         return self._root._cosmological
 
     @property
-    def N_files(self):
+    def N_files(self) -> int:
         '''The number of file the snapshot is distributed over.'''
         return len(self._root._file_handlers)
 
@@ -537,32 +544,32 @@ class Snapshot:
         '''The configuration property for neutral H.'''
         return self._root._H_neutral_only
 
-    def __len__(self):
+    def __len__(self) -> int:
         return sum(self._N_part)
 
     @property
-    def parts(self):
+    def parts(self) -> list[int]:
         '''A list of the number of particles of each particle type in the
         snapshot.'''
         return self._N_part[:]
 
     @property
-    def time(self):
+    def time(self) -> float:
         '''The time variable of the snapshot.'''
         return self._root._time
 
     @property
-    def redshift(self):
+    def redshift(self) -> float:
         '''The redshift of the snapshot.'''
         return self._root._redshift
 
     @property
-    def boxsize(self):
+    def boxsize(self) -> UnitArr:
         '''The side length of the simulation box.'''
         return self._root._boxsize
 
     @property
-    def cosmology(self):
+    def cosmology(self) -> physics.FLRWCosmo:
         '''
         A copy of the simulations cosmology as taken from the header.
 
@@ -610,18 +617,18 @@ class Snapshot:
         self._root._phys_units_requested = bool(do)
 
     @property
-    def root(self):
+    def root(self) -> 'Snapshot':
         '''The underlying snapshot of this (sub-)snapshot (self for root
         itself).'''
         return self._root
 
     @property
-    def base(self):
+    def base(self) -> 'Snapshot | None':
         '''The snapshot this one is sliced/masked from (None for root).'''
         return self._base
 
     @property
-    def scale_factor(self):
+    def scale_factor(self) -> float:
         '''
         The scale factor of the universe at the time of the snapshot.
 
@@ -743,7 +750,7 @@ class Snapshot:
         else:
             raise KeyError(f'Mask of type {type(mask).__name__} not understood.')
 
-    def write(self, filename, **kwargs):
+    def write(self, filename: str | os.PathLike[str], **kwargs: Any) -> None:
         '''
         Write this (sub-)snapshot to the given file.
 
@@ -770,7 +777,7 @@ class Snapshot:
         else:
             return self._root._file_handlers[idx].header.copy()
 
-    def families(self):
+    def families(self) -> list[str]:
         '''Return the names of the particle families (at least partly) present in
         this snapshot.'''
         families = set()
@@ -779,26 +786,26 @@ class Snapshot:
                 families.add(name)
         return list(families)
 
-    def available_blocks(self):
+    def available_blocks(self) -> list[str]:
         '''The names of the blocks that are available for all particle types of
         this snapshot.'''
         return [name for name, ptypes
                 in self._root._block_avail.items()
                 if all([(Np == 0 or s) for s, Np in zip(ptypes, self._N_part)])]
 
-    def loadable_blocks(self):
+    def loadable_blocks(self) -> list[str]:
         '''The names of all blocks of this snapshot.'''
         return list(self._root._load_name.keys())
 
-    def deriveable_blocks(self):
+    def deriveable_blocks(self) -> list[str]:
         '''The names of all blocks of this snapshot.'''
         return list(self._root._derive_rule_deps.keys())
 
-    def all_blocks(self):
+    def all_blocks(self) -> list[str]:
         '''The names of all blocks of this snapshot.'''
         return list(self._root._block_avail.keys())
 
-    def cosmic_time(self):
+    def cosmic_time(self) -> UnitArr:
         '''The cosmic time (i.e. the current universe age).'''
         return self.cosmology.cosmic_time(self.redshift)
 
@@ -890,8 +897,6 @@ class Snapshot:
 
         from .sim_arr import SimArr
         if "Volume" not in self.gas.loadable_blocks():
-            print(np.shape(self.gas["pos"]), np.shape(
-                self.gas["mass"]), np.shape(self.gas["rho"]))
             self.gas["Volume"] = self.gas["mass"] / self.gas["rho"]
         hsml = SimArr(
             np.cbrt(0.75 * self.gas["Volume"] / np.pi), "ckpc h_0**-1", snap=self)
@@ -1145,7 +1150,7 @@ class Snapshot:
             raise ValueError(f"There is no block '{name}' to load!")
 
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('load block {}{}...'.format(f'"{root._load_name[name]}" as '
+            environment.log(environment.VERBOSE_NORMAL, 'load block {}{}...'.format(f'"{root._load_name[name]}" as '
                                           if environment.verbose >= environment.VERBOSE_TALKY else '',
                                           name), end=' ')
             sys.stdout.flush()
@@ -1182,17 +1187,17 @@ class Snapshot:
         block = block.view(SimArr)
         block._snap = weakref.ref(self)
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('done.')
+            environment.log(environment.VERBOSE_NORMAL, 'done.')
             sys.stdout.flush()
 
         if self.load_double_prec and block.dtype.kind == 'f' \
                 and block.dtype != 'float64':
             if environment.verbose >= environment.VERBOSE_TALKY:
-                print('convert to double precision...', end=' ')
+                environment.log(environment.VERBOSE_TALKY, 'convert to double precision...', end=' ')
                 sys.stdout.flush()
             block = block.astype(np.float64)
             if environment.verbose >= environment.VERBOSE_TALKY:
-                print('done.')
+                environment.log(environment.VERBOSE_TALKY, 'done.')
                 sys.stdout.flush()
 
         if root._phys_units_requested:
@@ -1204,11 +1209,11 @@ class Snapshot:
         for trans in root._trans_at_load:
             if name in trans._change:
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print(f'apply stored {trans.__class__.__name__} to block {name}...', end=' ')
+                    environment.log(environment.VERBOSE_NORMAL, f'apply stored {trans.__class__.__name__} to block {name}...', end=' ')
                     sys.stdout.flush()
                 trans.apply_to_block(name, host)
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print('done.')
+                    environment.log(environment.VERBOSE_NORMAL, 'done.')
                     sys.stdout.flush()
 
         # if there are still dependent blocks, add them as dependencies and
@@ -1273,7 +1278,7 @@ class Snapshot:
                     dep_blocks[dep] = host._host_derive_block(dep, False)
 
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('derive block {}{}...'.format(name, f' := "{rule}"'
+            environment.log(environment.VERBOSE_NORMAL, 'derive block {}{}...'.format(name, f' := "{rule}"'
                                             if environment.verbose >= environment.VERBOSE_TALKY else ''), end=' ')
             sys.stdout.flush()
         block = host.get(
@@ -1283,7 +1288,7 @@ class Snapshot:
                 host[dep].dependencies.add(name)
             host._blocks[name] = block
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('done.')
+            environment.log(environment.VERBOSE_NORMAL, 'done.')
             sys.stdout.flush()
 
         self._root._cache_derived = orig_caching_state
@@ -1367,14 +1372,16 @@ class Snapshot:
             if environment.verbose >= environment.VERBOSE_TALKY or (
                     environment.verbose >= environment.VERBOSE_NORMAL
                     and name == 'age'):
-                print(f'convert block {name} to physical units...', end=' ')
+                environment.log(environment.VERBOSE_NORMAL if name == 'age'
+                                else environment.VERBOSE_TALKY,
+                                f'convert block {name} to physical units...', end=' ')
                 sys.stdout.flush()
             block.convert_to(phys_units, subs=self)
             if environment.verbose >= environment.VERBOSE_TALKY:
-                print('done.')
+                environment.log(environment.VERBOSE_TALKY, 'done.')
                 sys.stdout.flush()
 
-    def to_physical_units(self, on_load=True):
+    def to_physical_units(self, on_load: bool = True) -> None:
         '''
         Convert all blocks and the boxsize to physical units.
 
@@ -1406,15 +1413,15 @@ class Snapshot:
 
         # convert the boxsize
         if environment.verbose >= environment.VERBOSE_TALKY:
-            print('convert boxsize to physical units...', end=' ')
+            environment.log(environment.VERBOSE_TALKY, 'convert boxsize to physical units...', end=' ')
             sys.stdout.flush()
         root._boxsize.convert_to(
             root._boxsize.units.free_of_factors(['a', 'h_0']), subs=root)
         if environment.verbose >= environment.VERBOSE_TALKY:
-            print('done.')
+            environment.log(environment.VERBOSE_TALKY, 'done.')
             sys.stdout.flush()
 
-    def load_all_blocks(self):
+    def load_all_blocks(self) -> None:
         '''Load all blocks from file. (No block deriving, though.)'''
         for name in self._root._load_name:
             host = self.get_host_subsnap(name)
@@ -1445,7 +1452,8 @@ class Snapshot:
                 if name in host._blocks:
                     del host[name]
 
-    def get(self, expr, units=None, namespace=None):
+    def get(self, expr: str, units: UnitLike | None = None,
+            namespace: Mapping[str, Any] | None = None) -> Any:
         '''
         Evaluate the expression for a new block (e.g.: 'log10(Fe/mass)').
 
@@ -1470,7 +1478,7 @@ class Snapshot:
         from .. import analysis
         from ..ssp import inter_bc_qty, lum_to_mag
         from .sim_arr import SimArr
-        namespace = {} if namespace is None else namespace.copy()
+        namespace = {} if namespace is None else dict(namespace)
         namespace.update({'dist': dist, 'Unit': Unit, 'Units': Units,
                           'UnitArr': UnitArr, 'UnitQty': UnitQty,
                           'UnitScalar': UnitScalar, 'inner': inner,

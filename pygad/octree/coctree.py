@@ -185,7 +185,7 @@ class cOctree(metaclass=_MAX_TREE_LEVEL_class):
 
     def __init__(self, pos, H=None):
         if environment.verbose >= environment.VERBOSE_TALKY:
-            print(f'build a cOctree with {utils.nice_big_num_str(len(pos))} positions')
+            environment.log(environment.VERBOSE_TALKY, f'build a cOctree with {utils.nice_big_num_str(len(pos))} positions')
             sys.stdout.flush()
         pos = np.asarray(pos, dtype=np.float64)
         if pos.shape[1:] != (3,):
@@ -213,7 +213,7 @@ class cOctree(metaclass=_MAX_TREE_LEVEL_class):
             self.update_max_H(H)
 
         if environment.verbose >= environment.VERBOSE_TALKY:
-            print('done.')
+            environment.log(environment.VERBOSE_TALKY, 'done.')
             sys.stdout.flush()
 
     @property

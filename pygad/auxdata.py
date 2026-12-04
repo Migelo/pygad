@@ -31,9 +31,11 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Union
 
 from .environment import module_dir
+
+StrPath = Union[str, 'os.PathLike[str]']
 
 
 class Dataset(NamedTuple):
@@ -60,16 +62,16 @@ _DEFAULT_BASE_URL = 'https://github.com/Migelo/pygad/releases/download/pygad-dat
 _FIRST_IMPORT_MARKER = '.data-bootstrapped'
 
 
-def _data_root():
+def _data_root() -> Path:
     return Path(module_dir)
 
 
-def is_available(name):
+def is_available(name: str) -> bool:
     '''Whether the data set `name` (a key of `DATASETS`) is present.'''
     return (_data_root() / DATASETS[name].marker).exists()
 
 
-def fetch(*names):
+def fetch(*names: str) -> None:
     '''
     Download and extract the given data sets, unless they are present already.
 
@@ -140,7 +142,7 @@ def fetch_on_first_import() -> None:
         _say(later)
 
 
-def provides(path):
+def provides(path: StrPath) -> str | None:
     '''
     The name of the data set that `path` belongs to (whether it is present or
     not), or None if it is not in one of pygad's data directories.
@@ -156,7 +158,7 @@ def provides(path):
     return None
 
 
-def ensure_for(path):
+def ensure_for(path: StrPath) -> None:
     '''
     Fetch the data set that `path` belongs to if `path` does not exist.
 
@@ -170,7 +172,7 @@ def ensure_for(path):
         fetch(name)
 
 
-def _human_size(nbytes):
+def _human_size(nbytes: float) -> str:
     for unit in ['B', 'kB', 'MB']:
         if nbytes < 1000:
             return f'{nbytes:.1f} {unit}'
@@ -231,13 +233,13 @@ class _TrackedFile(io.FileIO):
         super().__init__(path)
         self._progress = progress
 
-    def read(self, size=-1):
+    def read(self, size: int | None = -1) -> bytes:
         data = super().read(size)
         self._progress.update(self.tell())
         return data
 
 
-def _download(url, archive_path, size):
+def _download(url: str, archive_path: Path, size: int) -> None:
     import urllib.request
 
     req = urllib.request.Request(url, headers={'User-Agent': 'pygad'})
@@ -251,7 +253,7 @@ def _download(url, archive_path, size):
                 progress.update(out.tell())
 
 
-def _merge_into(src, dest):
+def _merge_into(src: Path, dest: Path) -> None:
     '''Move `src` to `dest`; if both are directories, move what dest lacks.'''
     if not dest.exists():
         os.replace(src, dest)       # atomic: no half-extracted data set
@@ -261,7 +263,7 @@ def _merge_into(src, dest):
     # else: keep what is there (e.g. fetched concurrently by another process)
 
 
-def _download_and_extract(name):
+def _download_and_extract(name: str) -> None:
     # (imported here: only needed once, and they slow down `import pygad`)
     import http.client
     import shutil

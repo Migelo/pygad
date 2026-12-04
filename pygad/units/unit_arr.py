@@ -140,14 +140,17 @@ import functools
 import numbers
 import warnings
 from fractions import Fraction
+from typing import Any, Self
 
 import numpy as np
+from numpy.typing import DTypeLike
 
 from . import units
-from .units import Unit, _UnitClass
+from .units import Subs, Unit, UnitError, UnitLike, _UnitClass
 
 
-def UnitQty(obj, units=None, subs=None, dtype=None, copy=False):
+def UnitQty(obj: Any, units: UnitLike | None = None, subs: Subs = None,
+            dtype: DTypeLike | None = None, copy: bool = False) -> 'UnitArr':
     '''
     Convert to a UnitArr with enshured units.
 
@@ -207,7 +210,8 @@ def UnitQty(obj, units=None, subs=None, dtype=None, copy=False):
     return UnitArr(obj, units=units, subs=subs, dtype=dtype, copy=True)
 
 
-def UnitScalar(obj, units=None, subs=None, dtype=None):
+def UnitScalar(obj: Any, units: UnitLike | None = None, subs: Subs = None,
+               dtype: DTypeLike | None = None) -> 'UnitArr':
     '''
     Convert to a UnitArr with enshured units of a single number.
 
@@ -274,9 +278,10 @@ class UnitArr(np.ndarray):
         units (Unit):       The units of the data (can be None!).
     '''
 
-    _ufunc_registry = {}
+    _ufunc_registry: dict[np.ufunc, Any] = {}
 
-    def __new__(subtype, data, units=None, subs=None, **kwargs):
+    def __new__(subtype, data: Any, units: UnitLike | None = None,
+                subs: Subs = None, **kwargs: Any) -> Self:
         # handle cases where `obj` is a string of a unit:
         if isinstance(data, str):
             data = Unit(data)
@@ -342,12 +347,12 @@ class UnitArr(np.ndarray):
             return np.asarray(array)
 
     @property
-    def units(self):
+    def units(self) -> _UnitClass | None:
         '''The units of the array.'''
         return self._units
 
     @units.setter
-    def units(self, value):
+    def units(self, value: UnitLike | None) -> None:
         if value is not None:
             value = Unit(value)
         self._units = value
@@ -481,7 +486,7 @@ class UnitArr(np.ndarray):
             new._set_units_and_carrier_on_base(self.units)
         return new
 
-    def convert_to(self, units, subs=None):
+    def convert_to(self, units: UnitLike, subs: Subs = None) -> None:
         '''
         Convert the array into other units in place.
 
@@ -529,13 +534,14 @@ class UnitArr(np.ndarray):
         # this one is a view of, accordingly. (Only setting self._units left
         # e.g. s['pos'] with converted values but the old units after
         # s.gas['pos'].convert_to(...).)
-        b = self
+        b: np.ndarray | None = self
         while isinstance(b, UnitArr):
             b._units = units
             b = b.base
         uc._units = units
 
-    def in_units_of(self, units, subs=None, copy=False):
+    def in_units_of(self, units: UnitLike, subs: Subs = None,
+                    copy: bool = False) -> Self:
         '''
         Return the array in other units.
 
@@ -564,22 +570,26 @@ class UnitArr(np.ndarray):
         c.convert_to(units=units, subs=subs)
         return c
 
-    def convert_to_base_units(self, subs=None):
+    def convert_to_base_units(self, subs: Subs = None) -> None:
         '''
         Convert to the base units, i.e. the units all other units are defined in.
 
         For more information see `convert_to`.
         '''
+        if self.units is None:
+            raise UnitError('The array has no units!')
         units = self.units.standardize().free_of_factors()
         return self.convert_to(units, subs=subs)
 
-    def in_base_units(self, subs=None, copy=False):
+    def in_base_units(self, subs: Subs = None, copy: bool = False) -> Self:
         '''
         Return the array in the base units, i.e. the units all other units are
         defined in.
 
         For more information see `in_units_of`.
         '''
+        if self.units is None:
+            raise UnitError('The array has no units!')
         units = self.units.standardize().free_of_factors()
         return self.in_units_of(units, subs=subs, copy=copy)
 

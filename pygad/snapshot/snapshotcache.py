@@ -50,9 +50,9 @@ class SnapshotCache:
         self._load_profile(profile)
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("************************************************************************")
-            print("using snapfile ",self.__data_file)
-            print("************************************************************************")
+            environment.log(environment.VERBOSE_TACITURN, "************************************************************************")
+            environment.log(environment.VERBOSE_TACITURN, "using snapfile ",self.__data_file)
+            environment.log(environment.VERBOSE_TACITURN, "************************************************************************")
 
         self.__results = dict()
         self.__snapshot = None
@@ -467,9 +467,9 @@ class SnapshotCache:
         # type: (bool, bool) -> pg.snapshot
         filename = self.__data_file
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("*********************************************")
-            print("loading snapshot " + filename + "...")
-            print("*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "loading snapshot " + filename + "...")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
         #snapshot = pg.Snap(filename, load_double_prec=True)
         snapshot = pg.Snapshot(filename, load_double_prec=True, H_neutral_only=H_neutral_only)
         self.__snapshot = snapshot
@@ -480,12 +480,12 @@ class SnapshotCache:
             findgxfast = False
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("boxsize ", snapshot.boxsize)
-            print("particles ", snapshot.parts)
-            print("headers")
+            environment.log(environment.VERBOSE_TACITURN, "boxsize ", snapshot.boxsize)
+            environment.log(environment.VERBOSE_TACITURN, "particles ", snapshot.parts)
+            environment.log(environment.VERBOSE_TACITURN, "headers")
             for h in snapshot.headers()[0]:
-                print("......", h, " = ", snapshot.headers()[0][h])
-            print("units", snapshot.gadget_units)
+                environment.log(environment.VERBOSE_TACITURN, "......", h, " = ", snapshot.headers()[0][h])
+            environment.log(environment.VERBOSE_TACITURN, "units", snapshot.gadget_units)
 
         try:
             if not useCache or forceCache:
@@ -532,9 +532,9 @@ class SnapshotCache:
                 self.__profile_properties._write_info_file(self.__get_profile_filename(), force=forceCache)
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("*********************************************")
-            print("loading complete Rvir=", self.Rvir)
-            print("*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "loading complete Rvir=", self.Rvir)
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
         self.__loaded = True
 
         if (loadSF or loadGasHistory):
@@ -544,24 +544,24 @@ class SnapshotCache:
                 if loadSF and "starformingfile" in self.__gx_properties:
                     sfname = self.__gx_properties['starformingfile']
                     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                        print("*********************************************")
-                        print("loading star forming information from ", sfname)
-                        print("*********************************************")
+                        environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+                        environment.log(environment.VERBOSE_TACITURN, "loading star forming information from ", sfname)
+                        environment.log(environment.VERBOSE_TACITURN, "*********************************************")
                     star_form_filename = self.get_profile_path() + sfname
                     self._fill_star_from_info(star_form_filename, a)
 
                     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                        print("*********************************************")
-                        print("reloading derived quanitities")
-                        print("*********************************************")
+                        environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+                        environment.log(environment.VERBOSE_TACITURN, "reloading derived quanitities")
+                        environment.log(environment.VERBOSE_TACITURN, "*********************************************")
                     self.__snapshot.fill_derived_rules(clear_old=True)
 
                 if loadGasHistory: # and "gashistoryfile" in self.__gx_properties:
                     sfname = self.__gx_properties['gashistoryfile']
                     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                        print("*********************************************")
-                        print("loading gas history information from ", sfname)
-                        print("*********************************************")
+                        environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+                        environment.log(environment.VERBOSE_TACITURN, "loading gas history information from ", sfname)
+                        environment.log(environment.VERBOSE_TACITURN, "*********************************************")
                     gas_trace_filename = self.get_profile_path() + sfname
                     self._fill_gas_from_traced(self.__snapshot, gas_trace_filename)
         return self.__snapshot
@@ -585,9 +585,9 @@ class SnapshotCache:
 
         if os.path.exists(halo_new) and not force:
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print("*****************************************************************")
-                print("profile ", newprofile, "already exists - clone_profile terminated")
-                print("*****************************************************************")
+                environment.log(environment.VERBOSE_TACITURN, "*****************************************************************")
+                environment.log(environment.VERBOSE_TACITURN, "profile ", newprofile, "already exists - clone_profile terminated")
+                environment.log(environment.VERBOSE_TACITURN, "*****************************************************************")
             return
 
         gx_filename = os.path.split(self.__get_gx_filename())
@@ -704,10 +704,10 @@ class SnapshotCache:
 
         # processing as done in gCache, code should be shared instead of copied
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print('execute command on snapshot ' + self.__filename)
-            print("*** execute command ", command)
-            print("*** command parameter ", par)
-            print('*** prepare')
+            environment.log(environment.VERBOSE_TACITURN, 'execute command on snapshot ' + self.__filename)
+            environment.log(environment.VERBOSE_TACITURN, "*** execute command ", command)
+            environment.log(environment.VERBOSE_TACITURN, "*** command parameter ", par)
+            environment.log(environment.VERBOSE_TACITURN, '*** prepare')
         snap_num = 1
         snap_start = 1
         snap_end = 1
@@ -719,10 +719,10 @@ class SnapshotCache:
         cmd_par5 = par5
         if not self.__loaded:
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print('*** load snapshot')
+                environment.log(environment.VERBOSE_TACITURN, '*** load snapshot')
             self.load_snapshot()
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print('*** snapshot loaded')
+                environment.log(environment.VERBOSE_TACITURN, '*** snapshot loaded')
         #dfSnap = self
         globalsParameter = globals().copy()
         globalsParameter['np'] = np
@@ -737,19 +737,19 @@ class SnapshotCache:
             exec(command_str, globalsParameter, localsParameter)
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print('*** process')
+            environment.log(environment.VERBOSE_TACITURN, '*** process')
         localsParameter['snap_exec'] = 'process'
         if command_str != '':
             exec(command_str, globalsParameter, localsParameter)
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print('*** writing cache')
+            environment.log(environment.VERBOSE_TACITURN, '*** writing cache')
         self.write_cache()
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print('*** finished')
+            environment.log(environment.VERBOSE_TACITURN, '*** finished')
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print('*** close')
+            environment.log(environment.VERBOSE_TACITURN, '*** close')
         localsParameter['snap_exec'] = 'close'
         if command_str != '':
             exec(command_str, globalsParameter, localsParameter)
@@ -787,11 +787,11 @@ class SnapshotCache:
 
         if not os.path.exists(self.__destination):
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print(f'create profle folder: "{self.__destination}"')
+                environment.log(environment.VERBOSE_TACITURN, f'create profle folder: "{self.__destination}"')
             os.makedirs(self.__destination)
         if os.listdir(self.__destination):
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print('WARNING: profile is not empty!')
+                environment.log(environment.VERBOSE_TACITURN, 'WARNING: profile is not empty!')
 
         self.__profile = profile_name
         try:
@@ -861,9 +861,9 @@ class SnapshotCache:
                 dm_only = False
             else:   # this part is used, when prepare_zoom is not used
                 if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                    print("*********************************************")
-                    print("creating DM-halo ", self.__snapshot.parts)
-                    print("*********************************************")
+                    environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+                    environment.log(environment.VERBOSE_TACITURN, "creating DM-halo ", self.__snapshot.parts)
+                    environment.log(environment.VERBOSE_TACITURN, "*********************************************")
 
                 search_snap = self.__snapshot.dm
                 dm_only = True
@@ -879,13 +879,15 @@ class SnapshotCache:
                     linking_length = pg.environment.DEFAULT_linking_length
 
                 if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                    print("search_snap ", search_snap.parts)
+                    environment.log(environment.VERBOSE_TACITURN, "search_snap ", search_snap.parts)
 
                 if linking_length is None:
                     linking_length = (1500. * search_snap.cosmology.rho_crit(search_snap.redshift)
                          / np.median(search_snap['mass'])) ** pg.units.Fraction(-1, 3)
 
-                    print("linking length assumed ", linking_length)
+                    if environment.verbose >= environment.VERBOSE_NORMAL:
+                        environment.log(environment.VERBOSE_NORMAL,
+                                        "linking length assumed ", linking_length)
 
                 FoF, N_FoF = pg.analysis.find_FoF_groups(search_snap, l=linking_length)
                 halos = pg.analysis.generate_FoF_catalogue(search_snap, max_halos=1, FoF=FoF, progressbar=False,
@@ -903,15 +905,15 @@ class SnapshotCache:
 
         # create halo properties
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("DM-halo center ", dm_halo.ssc)
-            print("DM-halo properties")
+            environment.log(environment.VERBOSE_TACITURN, "DM-halo center ", dm_halo.ssc)
+            environment.log(environment.VERBOSE_TACITURN, "DM-halo properties")
 
         halo_properties.append("dm_only", dm_only)
         for prop in dm_halo.props:
             v = convert_to_Units(dm_halo.props[prop])
             halo_properties[prop] = v
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print("......", prop, " = ", v)
+                environment.log(environment.VERBOSE_TACITURN, "......", prop, " = ", v)
 
         # if dm_only and dm_halo is not None:
         #     self._correct_virial_info(halo_properties)
@@ -920,9 +922,9 @@ class SnapshotCache:
         self.__halo_properties = halo_properties
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("*********************************************")
-            print("creating complete ")
-            print("*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "creating complete ")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
         return dm_halo
 
     def _create_gx_properties(self):
@@ -1032,12 +1034,12 @@ class SnapshotCache:
 
     def _center_gx(self, center_known):
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("*********************************************")
-            print("center on galaxy...")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "center on galaxy...")
         stars = self.__snapshot.stars
         if center_known is None:
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print("searching for galaxies - shrinking sphere...")
+                environment.log(environment.VERBOSE_TACITURN, "searching for galaxies - shrinking sphere...")
             center = pg.analysis.shrinking_sphere(stars, center=[stars.boxsize / 2] * 3, R=stars.boxsize)
         else:
             center = center_known
@@ -1047,7 +1049,7 @@ class SnapshotCache:
 
         vel_center = pg.analysis.mass_weighted_mean(self.__snapshot[self.__snapshot['r'] < '1 kpc'], 'vel')
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('center velocities at:', vel_center)
+            environment.log(environment.VERBOSE_NORMAL, 'center velocities at:', vel_center)
         self.__snapshot['vel'] -= vel_center
 
         # Rvir_property = self.__snap_config.Rvir_property
@@ -1060,8 +1062,8 @@ class SnapshotCache:
         snapshot_gx = self.__snapshot[mask]
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("center on galaxy - complete")
-            print("*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "center on galaxy - complete")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
 
         self.__galaxy = snapshot_gx
         self.__galaxy_all = self.__galaxy
@@ -1070,8 +1072,8 @@ class SnapshotCache:
 
     def _gx_orientate(self):
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("*********************************************")
-            print("orientate galaxy...")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "orientate galaxy...")
 
         #pg.analysis.orientate_at(self.__galaxy_all, 'L', total=True)
         if 'I_red' in self.__gx_properties:
@@ -1087,8 +1089,8 @@ class SnapshotCache:
             pg.analysis.orientate_at(self.__galaxy_all, 'L', total=True)
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("orientate complete")
-            print("*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "orientate complete")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
         return
 
     def _prepare_zoom(self, mode='auto', shrink_on='stars', ret_FoF=False,
@@ -1235,7 +1237,7 @@ class SnapshotCache:
         #     s = Snapshot(s, load_double_prec=load_double_prec)
         gal_R200 = self.__profile_properties['gx_radius']
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print('prepare zoomed-in', s)
+            environment.log(environment.VERBOSE_TACITURN, 'prepare zoomed-in', s)
 
         # read info file (if required)
         if mode in ['auto', 'info']:
@@ -1341,10 +1343,10 @@ class SnapshotCache:
         # center in space
         if center is None:
             if environment.verbose >= environment.VERBOSE_TACITURN:
-                print('no center found -- do not center')
+                environment.log(environment.VERBOSE_TACITURN, 'no center found -- do not center')
         else:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print('center at:', center)
+                environment.log(environment.VERBOSE_NORMAL, 'center at:', center)
             pg.Translation(-center).apply(s, total=True)
             self.__center = center
             # center the velocities
@@ -1355,34 +1357,34 @@ class SnapshotCache:
             M200 = self.__gx_properties['center']['M200']
         else:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print('derive virial information')
+                environment.log(environment.VERBOSE_NORMAL, 'derive virial information')
             R200, M200 = pg.analysis.virial_info(s)
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('R200:', R200)
-            print('M200:', M200)
+            environment.log(environment.VERBOSE_NORMAL, 'R200:', R200)
+            environment.log(environment.VERBOSE_NORMAL, 'M200:', M200)
         halo = s[pg.BallMask(R200, sph_overlap=sph_overlap_mask)]
 
         # orientate at the reduced inertia tensor of the baryons wihtin 10 kpc
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('orientate', end=' ')
+            environment.log(environment.VERBOSE_NORMAL, 'orientate', end=' ')
         if mode == 'info':
             if 'I_red' in self.__gx_properties:
                 redI = self.__gx_properties['I_red']
                 if redI is not None:
                     redI = redI.reshape((3, 3))
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print('at the galactic red. inertia tensor from info file')
+                    environment.log(environment.VERBOSE_NORMAL, 'at the galactic red. inertia tensor from info file')
                 if environment.verbose >= environment.VERBOSE_TALKY:
-                    print(redI)
+                    environment.log(environment.VERBOSE_TALKY, redI)
                 mode, qty = 'red I', redI
             else:
                 if environment.verbose >= environment.VERBOSE_NORMAL:
-                    print('at angular momentum of the galaxtic baryons from info file:')
+                    environment.log(environment.VERBOSE_NORMAL, 'at angular momentum of the galaxtic baryons from info file:')
                 mode, qty = 'vec', self.__gx_properties['L_baryons']
             s.orientate_at(s, mode, qty=qty, total=True)
         else:
             if environment.verbose >= environment.VERBOSE_NORMAL:
-                print(f'at red. inertia tensor of the baryons within {gal_R200:.3f}*R200')
+                environment.log(environment.VERBOSE_NORMAL, f'at red. inertia tensor of the baryons within {gal_R200:.3f}*R200')
             pg.analysis.orientate_at(s[pg.BallMask(gal_R200 * R200, sph_overlap=False)].baryons,
                          'red I',
                          total=True
@@ -1392,7 +1394,7 @@ class SnapshotCache:
         gal = s[pg.BallMask(gal_R200 * R200, sph_overlap=sph_overlap_mask)]
         Ms = gal.stars['mass'].sum()
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('M*:  ', Ms)
+            environment.log(environment.VERBOSE_NORMAL, 'M*:  ', Ms)
 
         if len(gal) == 0:
             gal = None
@@ -1488,7 +1490,7 @@ class SnapshotCache:
         snap = self.__snapshot
         stars = snap.root.stars
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print(f'reading the star formation information from {fname}...')
+            environment.log(environment.VERBOSE_TACITURN, f'reading the star formation information from {fname}...')
         # prepare the type of data
         if dtypes is None:
             dtypes = [('ID', np.uint64), ('aform', float), ('rform', float),
@@ -1505,7 +1507,7 @@ class SnapshotCache:
                 SFI = SFI[SFI['aform'] <= a_max]
 
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print('testing if the IDs match the (root) snapshot...')
+                environment.log(environment.VERBOSE_TACITURN, 'testing if the IDs match the (root) snapshot...')
             SFI_IDs = SFI['ID']
             # test uniqueness removed
             # if not stars.IDs_unique():
@@ -1517,7 +1519,7 @@ class SnapshotCache:
             missing = np.setdiff1d(stars['ID'], SFI_IDs, assume_unique=False)
             if fill_undefined_nan:
                 if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                    print(f'WARNING: There are {len(missing)} stellar IDs missing ' + \
+                    environment.log(environment.VERBOSE_TACITURN, f'WARNING: There are {len(missing)} stellar IDs missing ' + \
                       'in the formation file! Fill them with NaN\'s.')
                 add = np.array([(ID,) + (np.NaN,) * (len(dtypes) - 1) for ID in missing],
                                dtype=dtypes)
@@ -1545,7 +1547,7 @@ class SnapshotCache:
                 if name == 'ID':
                     continue
                 if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                    print(f'adding the new block "{name}" (units:{units.get(name, None)}, type:{dtypes[name]})...')
+                    environment.log(environment.VERBOSE_NORMAL, f'adding the new block "{name}" (units:{units.get(name, None)}, type:{dtypes[name]})...')
                 stars[name] = pg.UnitArr(np.empty(len(stars)),
                                          dtype=dtypes[name],
                                          units=units.get(name, None))
@@ -1647,7 +1649,7 @@ class SnapshotCache:
             '''
             filename = os.path.expanduser(filename)
             if pg.environment.verbose >= pg.environment.VERBOSE_TALKY:
-                print(f'read gas trace file "{filename}"...')
+                environment.log(environment.VERBOSE_TALKY, f'read gas trace file "{filename}"...')
                 sys.stdout.flush()
             import pickle as pickle
             with open(filename, 'rb') as f:
@@ -1687,7 +1689,7 @@ class SnapshotCache:
                 units = dict(TIME='a_form', MASS='Msol', TEMP='K',
                              ANGMOM=None, POS='kpc')
             if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                print('adding blocks that can be derived from the gas trace blocks:')
+                environment.log(environment.VERBOSE_NORMAL, 'adding blocks that can be derived from the gas trace blocks:')
 
             gas = snap.gas
 
@@ -1698,7 +1700,7 @@ class SnapshotCache:
             # each (full) cycle takes some given time
             if max_N_cycle > 0:
                 if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                    print('  "out_time",')
+                    environment.log(environment.VERBOSE_NORMAL, '  "out_time",')
                 ejected = gas['ejection_time'][:, :-1]
                 infall = gas['infall_time'][:, 1:]
                 gas['out_time'] = infall - ejected
@@ -1724,7 +1726,7 @@ class SnapshotCache:
                                ('jz_at_last_infall', 'jz_at_infall'),
                                ('T_at_last_infall', 'T_at_infall')]:
                 if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                    print(f'  "{last}"')
+                    environment.log(environment.VERBOSE_NORMAL, f'  "{last}"')
                 gas[last] = pg.UnitArr(np.empty(len(gas), dtype=gas[alle].dtype),
                                        units=gas[alle].units)
                 gas[last][~trmask] = invalid
@@ -1742,7 +1744,7 @@ class SnapshotCache:
                                ('jz_at_last_ejection', 'jz_at_ejection'),
                                ('T_at_last_ejection', 'T_at_ejection')]:
                 if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                    print(f'  "{last}"')
+                    environment.log(environment.VERBOSE_NORMAL, f'  "{last}"')
                 gas[last] = pg.UnitArr(np.empty(len(gas), dtype=gas[alle].dtype),
                                        units=gas[alle].units)
                 gas[last][~trmask] = invalid
@@ -1754,7 +1756,7 @@ class SnapshotCache:
         def add_block(name, block):
             if name in add_blocks:
                 if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-                    print(f'  "{name}"')
+                    environment.log(environment.VERBOSE_NORMAL, f'  "{name}"')
                 gas[name] = block
             return
 
@@ -1813,7 +1815,7 @@ class SnapshotCache:
         if isinstance(data, str):
             filename = data
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print(f'reading the gas trace information from {filename}...')
+                environment.log(environment.VERBOSE_TACITURN, f'reading the gas trace information from {filename}...')
             tr = read_traced_gas(data)
         else:
             filename = '<given data>'
@@ -1839,7 +1841,7 @@ class SnapshotCache:
         if len(set(data.keys()) - set(snap.root['ID'])) > 0: print("nicht in gesamt")
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TALKY:
-            print('test IDs and find matching IDs...')
+            environment.log(environment.VERBOSE_TALKY, 'test IDs and find matching IDs...')
         if len(set(data.keys()) - set(gas['ID'])) > 0:
             raise RuntimeError(f'Traced gas IDs in "{filename}" have ' +
                                f"{pg.utils.nice_big_num_str(len(set(data.keys()) - set(gas['ID'])))} " +
@@ -1848,11 +1850,11 @@ class SnapshotCache:
 
         trmask = np.array([(ID in tracedIDs) for ID in gas['ID']], dtype=bool)
         if pg.environment.verbose >= pg.environment.VERBOSE_TALKY:
-            print(f'  found {pg.utils.nice_big_num_str(len(tracedIDs))} (of {pg.utils.nice_big_num_str(len(data))})', end=' ')
-            print('traced IDs that are in the snapshot')
+            environment.log(environment.VERBOSE_TALKY, f'  found {pg.utils.nice_big_num_str(len(tracedIDs))} (of {pg.utils.nice_big_num_str(len(data))})', end=' ')
+            environment.log(environment.VERBOSE_TALKY, 'traced IDs that are in the snapshot')
 
         if pg.environment.verbose >= pg.environment.VERBOSE_NORMAL:
-            print('adding the blocks:')
+            environment.log(environment.VERBOSE_NORMAL, 'adding the blocks:')
 
         trididx = np.argsort(list(data.keys()))
         gididx = np.argsort(gas['ID'])
@@ -1874,7 +1876,7 @@ class SnapshotCache:
         add_block('num_recycled', num_recycled)
         set_N_cycles = set(n_cyc)
         if pg.environment.verbose >= pg.environment.VERBOSE_TALKY:
-            print('  +++ number of recycles that occured:', set_N_cycles, '+++')
+            environment.log(environment.VERBOSE_TALKY, '  +++ number of recycles that occured:', set_N_cycles, '+++')
 
         # Create blocks with shape (N, max(recycl)+1) for traced quantities at the
         # events of entering the region. N is the number of the gas particles. Each
@@ -2059,9 +2061,9 @@ class SnapshotProperty(dict):
             os.remove(info_filename)
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("*********************************************")
-            print('start writing SnapshotProperty file...')
-            print("*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, 'start writing SnapshotProperty file...')
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
 
         with open(info_filename, 'w') as f:
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
@@ -2090,9 +2092,9 @@ class SnapshotProperty(dict):
             print('', file=f)
             f.close()
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("*********************************************")
-            print('writing SnapshotProperty file complete')
-            print("*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+            environment.log(environment.VERBOSE_TACITURN, 'writing SnapshotProperty file complete')
+            environment.log(environment.VERBOSE_TACITURN, "*********************************************")
 
         self.__modified = False
         return
@@ -2147,9 +2149,9 @@ class SnapshotProperty(dict):
         info = self
         with open(os.path.expanduser(info_filename)) as finfo:
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print("*********************************************")
-                print("reading SnapshotProperty from file ", info_filename)
-                print("*********************************************")
+                environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+                environment.log(environment.VERBOSE_TACITURN, "reading SnapshotProperty from file ", info_filename)
+                environment.log(environment.VERBOSE_TACITURN, "*********************************************")
             for line in finfo:
                 try:
                     cols = line.split(':', 1)
@@ -2192,16 +2194,16 @@ class SnapshotProperty(dict):
                 except ValueError:
                     continue  # ignore error continue loading
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print("SnapshotProperty")
+                environment.log(environment.VERBOSE_TACITURN, "SnapshotProperty")
             for prop in info:
                 v = info[prop]
                 if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                    print("......", prop, " = ", v)
+                    environment.log(environment.VERBOSE_TACITURN, "......", prop, " = ", v)
 
             if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                print("*********************************************")
-                print("reading complete ")
-                print("*********************************************")
+                environment.log(environment.VERBOSE_TACITURN, "*********************************************")
+                environment.log(environment.VERBOSE_TACITURN, "reading complete ")
+                environment.log(environment.VERBOSE_TACITURN, "*********************************************")
 
         self.__modified = False
         return self

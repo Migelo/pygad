@@ -98,7 +98,7 @@ def read_config(config):
         raise OSError(f'Config file "{config}" does not exist!')
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f'reading config file "{cfg_path.name}"')
+        environment.log(environment.VERBOSE_NORMAL, f'reading config file "{cfg_path.name}"')
 
     cfg = ConfigParser(allow_no_value=True, inline_comment_prefixes = ('#', ';') )
     cfg.optionxform = str

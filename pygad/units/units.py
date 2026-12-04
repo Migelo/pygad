@@ -97,12 +97,25 @@ from configparser import ConfigParser
 from fractions import Fraction
 from keyword import iskeyword
 from numbers import Number
+from collections.abc import Iterable, Mapping
+from os import PathLike
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Union
 
 import numpy
 
 from .. import environment
 from ..utils import EvalError, Evaluator, float_to_nice_latex
+
+if TYPE_CHECKING:
+    from ..snapshot.snapshot import Snapshot
+
+#: what `Unit` accepts: a unit, its definition (e.g. 'km/s') or a number
+UnitLike = Union['_UnitClass', str, float]
+#: substitutions of units by numbers, e.g. {'a': 0.5, 'h_0': 0.7}, or a
+#: snapshot to take the scale factor ('a'), redshift ('z') and Hubble
+#: parameter ('h_0') from
+Subs = Union[Mapping[str, float], 'Snapshot', None]
 
 
 class UnitError(Exception):
@@ -135,17 +148,17 @@ class _UnitClass:
                             a unit and the second its power.
     '''
 
-    def __init__(self, scale, composition):
+    def __init__(self, scale: float, composition: list[list[Any]]) -> None:
         self._scale = scale
         self._composition = composition
 
     @property
-    def scale(self):
+    def scale(self) -> float:
         '''The prefactor of the unit.'''
         return self._scale
 
     @property
-    def composition(self):
+    def composition(self) -> list[list[Any]]:
         '''The definition of the unit by other units.'''
         return self._composition
 
@@ -166,7 +179,7 @@ class _UnitClass:
     def __repr__(self):
         return f'Unit("{self._as_string()}")'
 
-    def latex(self):
+    def latex(self) -> str:
         '''
         Return a representation of the unit formatted for LaTeX.
 
@@ -192,7 +205,7 @@ class _UnitClass:
             s += r'\,'
         return s.rstrip(r'\,')
 
-    def expand(self, full=True):
+    def expand(self, full: bool = True) -> '_UnitClass':
         '''
         Replace all non-base units with their definitions.
 
@@ -214,7 +227,7 @@ class _UnitClass:
                 expanded._composition.append([unit,power])
         return expanded
 
-    def gather(self):
+    def gather(self) -> '_UnitClass':
         '''Return a unit where all equal units are gathered under one exponent.'''
         composition = []
         for unit in set(u for u,p in self._composition):
@@ -223,7 +236,7 @@ class _UnitClass:
                 composition.append( [unit, power] )
         return _UnitClass(self._scale, composition)
 
-    def standardize(self):
+    def standardize(self) -> '_UnitClass':
         '''
         Return a standardized representation of the unit.
 
@@ -277,7 +290,7 @@ class _UnitClass:
     def __rtruediv__(self, rhs):
         return self.__rdiv__(rhs)
 
-    def sqrt(self):
+    def sqrt(self) -> '_UnitClass':
         return self.__pow__(Fraction(1,2))
 
     def __pow__(self, power):
@@ -319,7 +332,7 @@ class _UnitClass:
                     else:
                         subst_comp.append([u,p])
         return _UnitClass(scale, subst_comp), did
-    def substitute(self, subs):
+    def substitute(self, subs: Subs) -> '_UnitClass':
         '''
         Substitute all occurances of the given units with the corresponding
         numbers, even if hidden in unit definitions used for this unit.
@@ -340,7 +353,8 @@ class _UnitClass:
                     'h_0': subs.cosmology.h_0}
         return self._substitute(subs)[0]
 
-    def free_of_factors(self, unit_names=None):
+    def free_of_factors(self, unit_names: Iterable[str] | None = None
+                        ) -> '_UnitClass':
         '''
         Remove all occurances of the given units, even if hidden in unit
         definitions used for this unit, and set scale to 1.0.
@@ -358,7 +372,7 @@ class _UnitClass:
         subs = {name:1 for name in unit_names}
         return _UnitClass(1.0, self._substitute(subs)[0]._composition)
 
-    def in_units_of(self, other, subs=None):
+    def in_units_of(self, other: UnitLike, subs: Subs = None) -> float:
         '''
         Return the convertion factor from this unit to the other one.
 
@@ -387,10 +401,11 @@ class _UnitClass:
         except UnitError:
             raise UnitError(f'Units {self} and {other} are not convertable!') from None
 
-_unit_definitions = {}
-_unit_latex = {}
+_unit_definitions: dict[str, '_UnitClass | None'] = {}
+_unit_latex: dict[str, str] = {}
 
-def define(name, u=None, latex=None, allow_redef=True, warn=True):
+def define(name: str, u: UnitLike | None = None, latex: str | None = None,
+           allow_redef: bool = True, warn: bool = True) -> _UnitClass:
     r'''
     Define a new unit.
 
@@ -432,7 +447,7 @@ def define(name, u=None, latex=None, allow_redef=True, warn=True):
         set_latex_repr(name, latex)
     return Unit(name)
 
-def set_latex_repr(name, latex):
+def set_latex_repr(name: str, latex: str) -> None:
     '''Set a special latex representation for a unit.'''
     if name not in _unit_definitions:
         raise KeyError(f'There is no unit named "{name}" registered. Cannot ' +
@@ -443,7 +458,7 @@ def set_latex_repr(name, latex):
                     f'"{name}": {_unit_latex[name]} -> {latex})!', file=sys.stderr)
     _unit_latex[name] = latex
 
-def undefine(name):
+def undefine(name: str) -> None:
     '''Delete the definition of a unit.'''
     if name not in _unit_definitions:
         print(f'WARNING: Tried to undefine not defined unit "{name}"!', file=sys.stderr)
@@ -452,17 +467,19 @@ def undefine(name):
     if name in _unit_latex:
         del _unit_latex[name]
 
-def undefine_all():
+def undefine_all() -> None:
     '''Delete all unit definitions.'''
     global _unit_definitions, _unit_latex
     _unit_definitions.clear()
     _unit_latex.clear()
 
-def defined_units():
+def defined_units() -> list[str]:
     '''Return a list of the names of all defined units.'''
     return list(_unit_definitions.keys())
 
-def define_from_cfg(config, allow_redef=False, warn=True, undefine_old=True):
+def define_from_cfg(config: Iterable[str | PathLike[str]],
+                    allow_redef: bool = False, warn: bool = True,
+                    undefine_old: bool = True) -> None:
     r'''
     Define unit from a config-file.
 
@@ -542,11 +559,11 @@ def define_from_cfg(config, allow_redef=False, warn=True, undefine_old=True):
         raise OSError(f'Config file "{config}" does not exist!')
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f'reading units definitions from "{cfg_path.name}"')
+        environment.log(environment.VERBOSE_NORMAL, f'reading units definitions from "{cfg_path.name}"')
 
     cfg = ConfigParser(allow_no_value=True, inline_comment_prefixes=('#', ';'))
     # new to python3. ignores comments at end of values
-    cfg.optionxform = str
+    cfg.optionxform = str  # type: ignore[assignment,method-assign]
     cfg.read(cfg_path)
 
     if not cfg.has_section('base'):
@@ -570,7 +587,7 @@ def define_from_cfg(config, allow_redef=False, warn=True, undefine_old=True):
         # definitions only of those that can be defined and then repeat until no
         # units can be defined anymore.
         to_define = dict(cfg.items('derived'))
-        defined = True  # just to enter the loop
+        defined: list[str] | bool = True  # just to enter the loop
         while defined:
             defined = []
             for name, definition in list(to_define.items()):
@@ -601,7 +618,7 @@ _re_frac_power = list(map(re.compile,
                      [r'\*\*(?P<nom>\d+)/(?P<den>\d+)(?=[^(e|\.)]|$)',
                       r'\*\*\(\s*(?P<nom>\d+)\s*/\s*(?P<den>\d+)\s*\)']))
 _unit_evaluator = Evaluator({'Fraction':Fraction}, my_math=math)
-def Unit(x, allow_undefined=False):
+def Unit(x: UnitLike, allow_undefined: bool | str = False) -> _UnitClass:
     '''
     Construct a unit.
 
@@ -670,7 +687,8 @@ def Unit(x, allow_undefined=False):
         else:
             return Unit(exp_val)
 
-def Units(l, allow_undefined=False):
+def Units(l: str | Iterable[UnitLike], allow_undefined: bool | str = False
+          ) -> list[_UnitClass]:
     '''
     Conveniently construct multiple units at once.
 
@@ -693,7 +711,7 @@ def Units(l, allow_undefined=False):
         return [Unit(l, allow_undefined)]
     return [Unit(n, allow_undefined) for n in l]
 
-def convertable(u1, u2, subs=None):
+def convertable(u1: UnitLike, u2: UnitLike, subs: Subs = None) -> bool:
     '''
     Tests whether to units are convertable (provided substitutions).
 

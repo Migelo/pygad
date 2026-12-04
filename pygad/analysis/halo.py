@@ -138,10 +138,10 @@ def shrinking_sphere(s, center, R, periodic=True, shrink_factor=0.93,
     R = UnitScalar(R, s['pos'].units, subs=s)
 
     if verbose >= environment.VERBOSE_NORMAL:
-        print('do a shrinking sphere...')
-        print('  starting values:')
-        print(f'    center = {center0}')
-        print(f'    R      = {R}')
+        environment.log(environment.VERBOSE_NORMAL, 'do a shrinking sphere...')
+        environment.log(environment.VERBOSE_NORMAL, '  starting values:')
+        environment.log(environment.VERBOSE_NORMAL, f'    center = {center0}')
+        environment.log(environment.VERBOSE_NORMAL, f'    R      = {R}')
         sys.stdout.flush()
 
     if not 0 < shrink_factor < 1:
@@ -181,7 +181,7 @@ def shrinking_sphere(s, center, R, periodic=True, shrink_factor=0.93,
     center.units = s['pos'].units
 
     if verbose >= environment.VERBOSE_NORMAL:
-        print('done.')
+        environment.log(environment.VERBOSE_NORMAL, 'done.')
         sys.stdout.flush()
 
     return center
@@ -291,11 +291,11 @@ def find_FoF_groups(s, l, dvmax=np.inf, min_N=100, sort=True, periodic_boundary=
     min_N = int(min_N)
 
     if verbose >= environment.VERBOSE_NORMAL:
-        print(f'perform a FoF search on {nice_big_num_str(len(s))} particles:')
-        print(f'  l      = {l:.2g} {l.units}')
+        environment.log(environment.VERBOSE_NORMAL, f'perform a FoF search on {nice_big_num_str(len(s))} particles:')
+        environment.log(environment.VERBOSE_NORMAL, f'  l      = {l:.2g} {l.units}')
         if dvmax != np.inf:
-            print(f'  dv_max = {dvmax:.2g} {dvmax.units}')
-        print(f'  N     >= {min_N:g}')
+            environment.log(environment.VERBOSE_NORMAL, f'  dv_max = {dvmax:.2g} {dvmax.units}')
+        environment.log(environment.VERBOSE_NORMAL, f'  N     >= {min_N:g}')
         sys.stdout.flush()
 
     pos = s['pos'].astype(np.float64)
@@ -347,18 +347,18 @@ def find_FoF_groups(s, l, dvmax=np.inf, min_N=100, sort=True, periodic_boundary=
     N_FoF = len(set(FoF)) - 1
 
     if verbose >= environment.VERBOSE_NORMAL:
-        print(f'found {int(N_FoF)} groups')
+        environment.log(environment.VERBOSE_NORMAL, f'found {int(N_FoF)} groups')
         N_list = min(N_FoF, 3)
         if N_list:
             if N_list == 1:
-                print('the most massive one is:')
+                environment.log(environment.VERBOSE_NORMAL, 'the most massive one is:')
             else:
-                print(f'the {int(N_list)} most massive ones are:')
+                environment.log(environment.VERBOSE_NORMAL, f'the {int(N_list)} most massive ones are:')
             for i in range(N_list):
                 FoF_group = s[FoF == i]
                 com = center_of_mass(FoF_group)
                 M = FoF_group['mass'].sum()
-                print(f'  group {i}:   {M:8.3g} {M.units}  @  '
+                environment.log(environment.VERBOSE_NORMAL, f'  group {i}:   {M:8.3g} {M.units}  @  '
                       f'[{com[0]:.3g}, {com[1]:.3g}, {com[2]:.3g}] {com.units}')
         sys.stdout.flush()
 
@@ -452,7 +452,7 @@ def read_Rockstar_file(fname):
     BEFORE_PART_TBL = '#Particle table begins here:'
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f'read Rockstar file "{fname}"')
+        environment.log(environment.VERBOSE_NORMAL, f'read Rockstar file "{fname}"')
     with codecs.open(fname, 'r', "utf-8") as f:
         rs_file = f.read()
 
@@ -464,7 +464,7 @@ def read_Rockstar_file(fname):
 
     # read the halo table
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('  read halo table')
+        environment.log(environment.VERBOSE_NORMAL, '  read halo table')
     # get rid of the leading '#'
     halo_tbl = '\n'.join(line[1:]
                          for line in
@@ -473,7 +473,7 @@ def read_Rockstar_file(fname):
 
     # read the particle table
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('  read particle table')
+        environment.log(environment.VERBOSE_NORMAL, '  read particle table')
     particles = np.loadtxt(
         StringIO(rs_file[particle_start + len(BEFORE_PART_TBL) + 1:]),
         dtype=_ROCKSTAR_PART_DTYPES)
@@ -528,12 +528,12 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
         data['header'], data['halos'], data['particles'] = read_Rockstar_file(
             fname)
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print(f'loaded in {time.time() - start_time:.2f} sec')
+            environment.log(environment.VERBOSE_NORMAL, f'loaded in {time.time() - start_time:.2f} sec')
 
     # check for consistency between Rockstar file and snapshot
     try:
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('checking for consistency...')
+            environment.log(environment.VERBOSE_NORMAL, 'checking for consistency...')
         h = data['header']
         if 'a' in h and abs(float(h['a']) - snap.scale_factor) > 0.01:
             raise RuntimeError("Scale factors of snapshot and Rockstar file do "
@@ -560,7 +560,7 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
             raise
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('create halo list from the Rockstar data')
+        environment.log(environment.VERBOSE_NORMAL, 'create halo list from the Rockstar data')
     halo_classes = []
     parts = data['particles']
 
@@ -571,7 +571,7 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
     halos = [h for h in data['halos']
              if ((h['id'] != -1) and not (exclude and exclude(h, snap)))]
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f"pre-selection from {len(data['halos'])} down to {len(halos)} halos")
+        environment.log(environment.VERBOSE_NORMAL, f"pre-selection from {len(data['halos'])} down to {len(halos)} halos")
 
     # load blocks needed in order to avoid cluttering the progress bar
     if snap is not None:
@@ -626,7 +626,7 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
     duration = time.time() - start_time
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(f'created a list of {nice_big_num_str(len(halo_classes))} halos in {sec_to_nice_str(duration)}')
+        environment.log(environment.VERBOSE_NORMAL, f'created a list of {nice_big_num_str(len(halo_classes))} halos in {sec_to_nice_str(duration)}')
 
     return halo_classes
 
@@ -996,10 +996,10 @@ def nxt_ngb_dist_perc(s, q, N=1000, tree=None, ret_sample=False, verbose=None):
     boxsize = s.boxsize.in_units_of(s['pos'].units)
     if tree is None:
         if verbose >= environment.VERBOSE_NORMAL:
-            print('building the octree...')
+            environment.log(environment.VERBOSE_NORMAL, 'building the octree...')
         tree = octree.cOctree(pos)
     if verbose >= environment.VERBOSE_NORMAL:
-        print('preparing...')
+        environment.log(environment.VERBOSE_NORMAL, 'preparing...')
     d = np.empty(N, dtype=float)
     cond = np.ones(len(s), dtype=np.int32)
     with ProgressBar(np.random.randint(len(s), size=N), label='sampling') as pbar:
@@ -1089,7 +1089,7 @@ def generate_FoF_catalogue(s, l=None, calc='all', FoF=None, exclude=None,
             break
 
     if verbose >= environment.VERBOSE_NORMAL:
-        print(f'initialized {len(halos)} halos.')
+        environment.log(environment.VERBOSE_NORMAL, f'initialized {len(halos)} halos.')
         sys.stdout.flush()
 
     if ret_FoFs:

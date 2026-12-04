@@ -186,7 +186,7 @@ def fit_profiles(
                 chisq_old = chisq_soln
                 best_nlines = n_lines
             if environment.verbose >= environment.VERBOSE_TACITURN:
-                print(
+                environment.log(environment.VERBOSE_TACITURN, 
                     f"Region {int(ireg)}: {int(n_lines)} lines gives chisq={chisq_soln:g} "
                     f"({chisq_accept:g}) after {int(soln.nit)} iters"
                 )
@@ -205,7 +205,8 @@ def fit_profiles(
 
         if chisq_soln > chisq_accept:  # try to go back to previous best solution
             if environment.verbose == environment.VERBOSE_TACITURN:
-                print(
+                environment.log(
+                    environment.VERBOSE_TACITURN,
                     f"Region {int(ireg)} uncoverged with {int(n_lines)} lines, "
                     f"chisq={chisq_soln:g}; retrying with {int(best_nlines)}"
                 )
@@ -224,7 +225,7 @@ def fit_profiles(
             chisq_soln = _chisq(params, l_reg, f_reg, n_reg, mode)
             if chisq_soln > chisq_accept:
                 if environment.verbose >= environment.VERBOSE_TACITURN:
-                    print(
+                    environment.log(environment.VERBOSE_TACITURN, 
                         f"WARNING: region {int(ireg)} has large chisq={chisq_soln:g}; check fit"
                     )
 
@@ -242,7 +243,7 @@ def fit_profiles(
 
         # append lines in this region onto line list
         if environment.verbose >= environment.VERBOSE_TACITURN:
-            print(
+            environment.log(environment.VERBOSE_TACITURN, 
                 f"region {int(ireg)} ({regions_l[ireg, 0]:g}-{regions_l[ireg, 1]:g}): "
                 f"chisq= {chisq_soln:g} with {int(len(params) / 3)} lines"
             )
@@ -436,7 +437,7 @@ def find_regions(
                 break
 
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print(f"Found {len(regions_l)} detection regions")
+        environment.log(environment.VERBOSE_TACITURN, f"Found {len(regions_l)} detection regions")
     return np.array(regions_l), np.array(regions_i)
 
 
@@ -464,7 +465,7 @@ def periodic_wrap(l, flux, noise):
     flux = np.concatenate((flux[starting_pixel:], flux[0:starting_pixel]))
     noise = np.concatenate((noise[starting_pixel:], noise[0:starting_pixel]))
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print(f"Periodically wrapping spectrum, starting_pixel= {int(starting_pixel)}")
+        environment.log(environment.VERBOSE_TACITURN, f"Periodically wrapping spectrum, starting_pixel= {int(starting_pixel)}")
 
     return flux, noise, starting_pixel
 
@@ -538,7 +539,7 @@ def write_spectrum(
 
     if os.path.isfile(spec_name) and not overwrite:
         if environment.verbose >= environment.VERBOSE_TACITURN:
-            print(
+            environment.log(environment.VERBOSE_TACITURN, 
                 f"WARNING: write_spectrum() failed: File {spec_name} exists, and overwrite set to False"
             )
         return

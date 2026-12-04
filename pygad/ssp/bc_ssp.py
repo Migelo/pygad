@@ -211,7 +211,7 @@ def load_table(qty, metal_code, folder=None, base=None, ending=None, IMF=None):
                            'SSP tables.')
     else:
         if environment.verbose >= environment.VERBOSE_TALKY:
-            print("Using SSP table: " + folder + '/' +
+            environment.log(environment.VERBOSE_TALKY, "Using SSP table: " + folder + '/' +
                   (base % metal_code) + '.' + ending)
 
     return tbl[:, 0], tbl[:, columns.index(qty)]
@@ -242,7 +242,7 @@ def inter_bc_qty(age, Z, qty, units=None, IMF=None):
                             fit eachother.
     '''
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print(f'interpolate SSP tables for qty "{qty}"...')
+        environment.log(environment.VERBOSE_TALKY, f'interpolate SSP tables for qty "{qty}"...')
 
     age = np.log10(UnitQty(age, 'yr')).view(np.ndarray)
     Z = UnitQty(Z).view(np.ndarray)
@@ -260,7 +260,7 @@ def inter_bc_qty(age, Z, qty, units=None, IMF=None):
                          'the length!')
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print('read SSP tables...')
+        environment.log(environment.VERBOSE_TALKY, 'read SSP tables...')
         sys.stdout.flush()
     # load all tables (just a few MB)
     tbls = {}
@@ -268,12 +268,12 @@ def inter_bc_qty(age, Z, qty, units=None, IMF=None):
         age_bins, tbls[mtl] = load_table(qty, metallicity_name[mtl], IMF=IMF)
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print('table limits:')
-        print(f'  age [yr]:    {10**age_bins.min():.2e} - {10**age_bins.max():.2e}')
-        print(f'  metallicity: {min(metallicity_name.keys()):.2e} - {max(metallicity_name.keys()):.2e}')
+        environment.log(environment.VERBOSE_TALKY, 'table limits:')
+        environment.log(environment.VERBOSE_TALKY, f'  age [yr]:    {10**age_bins.min():.2e} - {10**age_bins.max():.2e}')
+        environment.log(environment.VERBOSE_TALKY, f'  metallicity: {min(metallicity_name.keys()):.2e} - {max(metallicity_name.keys()):.2e}')
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print('interpolate in age...')
+        environment.log(environment.VERBOSE_TALKY, 'interpolate in age...')
         sys.stdout.flush()
     # interpolate in age in all metallicities simultaneously (creating blocks for
     # each tabled metallicity for each particle, i.e. len(metallicity_name) entire
@@ -299,7 +299,7 @@ def inter_bc_qty(age, Z, qty, units=None, IMF=None):
             Q_mtl[mtl][age_mask] = a_age*tbl[n[1]] + (1.0-a_age)*tbl[n[0]]
 
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print('interpolate in metallicity...')
+        environment.log(environment.VERBOSE_TALKY, 'interpolate in metallicity...')
         sys.stdout.flush()
     # now interpolate in metallicity:
     Q = np.empty(len(age))
