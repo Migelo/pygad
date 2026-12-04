@@ -51,7 +51,8 @@ cmake.version = ">=3.18"
 wheel.py-api = "py3"
 wheel.packages = ["pygad"]
 wheel.exclude = [
-    # auxiliary data, downloaded at runtime (see pygad/__init__.py)
+    # auxiliary data, downloaded at runtime (see pygad/auxdata.py)
+    "pygad/.data-bootstrapped",
     "pygad/CoolingTables",
     "pygad/iontbls",
     "pygad/bc03",

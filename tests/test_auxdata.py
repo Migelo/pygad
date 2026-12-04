@@ -1,10 +1,11 @@
-"""Lazy fetching of the auxiliary data (pygad.auxdata).
+"""Fetching of the auxiliary data (pygad.auxdata).
 
-`import pygad` used to download ~860 MB of archives (cooling and ion tables,
-SSP models, test snapshots); now each data set is fetched when first needed.
-These tests serve synthetic archives from a file:// "release".
+The first `import pygad` offers to download the ~860 MB of archives (cooling and
+ion tables, SSP models, test snapshots); what is missing after that is fetched
+when it is needed. These tests serve synthetic archives from a file:// "release".
 """
 import io
+import os
 import subprocess
 import sys
 import tarfile
@@ -37,15 +38,81 @@ def release(tmp_path, monkeypatch):
     return rel, root
 
 
-def test_import_does_not_fetch_data(tmp_path):
-    """`import pygad` must not even load the download machinery."""
+def test_import_without_fetching(tmp_path):
+    """If there is nothing to fetch, do not even load the download machinery."""
     code = ("import sys; "
             "sys.modules['tarfile'] = sys.modules['urllib.request'] = None; "
             "import pygad")
     # a fresh interpreter (outside the repository, so pygad is the installed one)
     res = subprocess.run([sys.executable, "-c", code], capture_output=True,
-                         text=True, cwd=tmp_path)
+                         text=True, cwd=tmp_path,
+                         env={**os.environ, "PYGAD_SKIP_DATA_BOOTSTRAP": "1"})
     assert res.returncode == 0, res.stderr
+
+
+@pytest.fixture
+def first_import(release, monkeypatch):
+    """An installation that only lacks 'snaps'; returns a function that imports
+    with the given answer to the prompt (None: not in a terminal)."""
+    _, root = release
+    for name, dataset in auxdata.DATASETS.items():
+        if name != "snaps":
+            (root / dataset.marker).parent.mkdir(exist_ok=True)
+            (root / dataset.marker).touch()
+    monkeypatch.delenv("PYGAD_SKIP_DATA_BOOTSTRAP", raising=False)
+
+    def run(answer=None):
+        def reply():
+            if answer is None:
+                pytest.fail("asked without a terminal")
+            if isinstance(answer, BaseException):
+                raise answer
+            return answer
+        monkeypatch.setattr(auxdata, "_interactive", lambda: answer is not None)
+        monkeypatch.setattr("builtins.input", reply)
+        auxdata.fetch_on_first_import()
+        return auxdata.is_available("snaps")
+    return run
+
+
+@pytest.mark.parametrize("answer, fetched", [
+    (None, True), ("", True), ("Y", True), ("yes", True), ("n", False),
+    (EOFError(), False), (KeyboardInterrupt(), False)])
+def test_first_import(first_import, capsys, answer, fetched):
+    assert first_import(answer) is fetched
+    err = capsys.readouterr().err
+    assert "test snapshots" in err and "ionisation tables" not in err
+    assert ("Download now?" in err) is (answer is not None)
+    assert ("pygad.auxdata.fetch()" in err) is not fetched
+    # only once per installation
+    if not fetched:
+        assert first_import("y") is False
+        assert capsys.readouterr().err == ""
+
+
+def test_first_import_survives_a_failed_download(first_import, release, capsys,
+                                                 monkeypatch):
+    monkeypatch.setattr(auxdata.time, "sleep", lambda seconds: None)
+    (release[0] / "snaps.tar.gz").unlink()
+    assert first_import() is False
+    assert "could not get the data" in capsys.readouterr().err
+
+
+def test_first_import_can_be_skipped(first_import, capsys, monkeypatch):
+    monkeypatch.setenv("PYGAD_SKIP_DATA_BOOTSTRAP", "1")
+    assert first_import() is False
+    assert capsys.readouterr().err == ""
+    monkeypatch.delenv("PYGAD_SKIP_DATA_BOOTSTRAP")
+    assert first_import() is True       # skipping does not count as the first
+
+
+def test_progress_bar_fits_a_terminal(capsys, monkeypatch):
+    monkeypatch.setitem(sys.modules, "ipykernel", sys)      # like a notebook
+    with auxdata._Progress("downloading", 407_502_090) as progress:
+        progress.update(203_751_045)
+    last = capsys.readouterr().err.rstrip("\n").split("\r")[-1]
+    assert "[##########..........]  50%  203.8 MB" in last
+    assert len(last) < 80
 
 
 def test_fetch_on_first_use(release, capsys):
@@ -55,7 +122,7 @@ def test_fetch_on_first_use(release, capsys):
     assert (root / "snaps" / "a.txt").read_text() == "A"
     assert (root / "snaps" / "sub" / "b.txt").read_text() == "B"
     assert auxdata.is_available("snaps")
-    assert "downloading snaps.tar.gz" in capsys.readouterr().err
+    assert "downloading snaps from" in capsys.readouterr().err
     # nothing left over from the extraction
     assert sorted(p.name for p in root.iterdir()) == ["snaps"]
 
@@ -84,7 +151,7 @@ def test_merge_into_existing_directory(release):
     (root / "snaps").mkdir()
     (root / "snaps" / "a.txt").write_text("mine")
     # 'snaps' exists, so it counts as available: fetch explicitly
-    auxdata._download_and_extract("snaps.tar.gz")
+    auxdata._download_and_extract("snaps")
     assert (root / "snaps" / "a.txt").read_text() == "mine"   # kept
     assert (root / "snaps" / "sub" / "b.txt").read_text() == "B"
 

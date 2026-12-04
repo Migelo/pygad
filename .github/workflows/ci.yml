@@ -67,8 +67,8 @@ jobs:
   build-macos:
     # Check of the CMake/scikit-build-core path on macOS (Apple clang +
     # Homebrew GSL/libomp): build the wheel, install it and import pygad
-    # (which needs no auxiliary data any more). The test suites would need
-    # the ~860 MB of data and are left to the Linux jobs.
+    # without its auxiliary data. The test suites would need the ~860 MB of
+    # data and are left to the Linux jobs.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -86,6 +86,8 @@ jobs:
           python -m build --wheel --outdir dist .
       - name: Install the wheel and import pygad
         working-directory: /tmp
+        env:
+          PYGAD_SKIP_DATA_BOOTSTRAP: "1"
         run: |
           python -m venv /tmp/venv
           /tmp/venv/bin/pip install "$GITHUB_WORKSPACE"/dist/*.whl

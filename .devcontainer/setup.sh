@@ -93,7 +93,7 @@ if [ "${PYGAD_SKIP_DATA_BOOTSTRAP:-0}" != "1" ]; then
   extract_if_missing "snaps.tar.gz" "snaps"
   extract_if_missing "bc03.tar.gz" "bc03"
 else
-  echo "[setup] skipping data bootstrap (PYGAD_SKIP_DATA_BOOTSTRAP=1); pygad fetches each data set on first use"
+  echo "[setup] skipping data bootstrap (PYGAD_SKIP_DATA_BOOTSTRAP=1); pygad fetches each data set when it is needed"
 fi
 
 if [ ! -x ".venv/bin/python" ]; then
