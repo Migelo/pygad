@@ -51,23 +51,23 @@ Examples:
     >>> v + v
     UnitArr([ 3., -4.,  6.], units="s")
     >>> v + UnitArr('1 min')
-    UnitArr([ 61.5,  58. ,  63. ], units="s")
+    UnitArr([61.5, 58. , 63. ], units="s")
     >>> v *= 2.3
     >>> v
     UnitArr([ 3.45, -4.6 ,  6.9 ], units="s")
     >>> v -= [1.05, -5.1, 2.9]     # understood as in current units
     >>> v
-    UnitArr([ 2.4,  0.5,  4. ], units="s")
+    UnitArr([2.4, 0.5, 4. ], units="s")
     >>> v * v
     UnitArr([  5.76,   0.25,  16.  ], units="s**2")
     >>> v
-    UnitArr([ 2.4,  0.5,  4. ], units="s")
+    UnitArr([2.4, 0.5, 4. ], units="s")
     >>> v * np.array([1,2,3])
     UnitArr([  2.4,   1. ,  12. ], units="s")
     >>> np.array([1,2,3]) * v
     UnitArr([  2.4,   1. ,  12. ], units="s")
     >>> np.sqrt(v)
-    UnitArr([ 1.54919334,  0.70710678,  2.        ], units="s**1/2")
+    UnitArr([1.54919334, 0.70710678, 2.        ], units="s**1/2")
     >>> np.round(v**Fraction(1,3), 3)   # no floats allowed, however, Fraction are!
     array([1.339,  0.794,  1.587])
     >>> np.mean(v)
@@ -102,7 +102,7 @@ Examples:
     >>> UnitArr('10**8 km', units='AU')
     UnitArr(0.668458712227, units="AU")
     >>> UnitArr(UnitArr([1e8, 1e9], 'km'), units='AU')
-    UnitArr([ 0.66845871,  6.68458712], units="AU")
+    UnitArr([0.66845871, 6.68458712], units="AU")
 
     conversion to native types
     >>> s = UnitScalar(1.2, 'm')
@@ -114,7 +114,7 @@ Examples:
     >>> float(l)
     2.4
     >>> s / l
-    UnitArr([ 0.5], units="km**-1 m")
+    UnitArr([0.5], units="km**-1 m")
     >>> float(s/l)
     0.0005
     >>> float( UnitArr([1.2], 'km/cm') )
@@ -172,16 +172,16 @@ def UnitQty(obj: Any, units: UnitLike | None = None, subs: Subs = None,
         >>> UnitQty(a, copy=True) is a
         False
         >>> UnitQty(a, units='cm', dtype=float)
-        UnitArr([ 100.,  200.,  300.], units="cm")
+        UnitArr([100., 200., 300.], units="cm")
         >>> a
         UnitArr([1, 2, 3], units="m")
         >>> a = UnitArr([1.,2.,3.], 'm')
         >>> UnitQty(a, units='cm')
-        UnitArr([ 100.,  200.,  300.], units="cm")
+        UnitArr([100., 200., 300.], units="cm")
         >>> a
-        UnitArr([ 1.,  2.,  3.], units="m")
+        UnitArr([1., 2., 3.], units="m")
         >>> UnitQty([1,2,3.5], units='s')
-        UnitArr([ 1. ,  2. ,  3.5], units="s")
+        UnitArr([1. , 2. , 3.5], units="s")
         >>> UnitQty('2.5 AU')
         UnitArr(2.5, units="AU")
         >>> UnitQty('0.5 min', units='s')

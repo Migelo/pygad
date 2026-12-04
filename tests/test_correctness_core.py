@@ -184,3 +184,19 @@ def test_scripts_use_sys_exit(script):
             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
             and n.func.id in ("exit", "quit")]
     assert bare == []
+
+
+def test_age_from_form_keeps_the_sign_of_times():
+    """abs(), meant for the negative scale factors of IllustrisTNG's wind
+    particles, also made stars older than the simulation younger than it."""
+    from pygad.snapshot.derive_rules import age_from_form
+
+    ages = age_from_form(pg.UnitArr([-2.0, 0.0, 1.0], "Gyr"), subs={},
+                         cosmic_time="3 Gyr", units="Gyr")
+    np.testing.assert_allclose(ages, [5.0, 3.0, 2.0])
+
+    cosmo = pg.physics.Planck2013()
+    subs = {"a": 0.9, "z": pg.physics.a2z(0.9)}
+    wind, star = (age_from_form(pg.UnitArr([a], "a_form"), subs=subs, cosmo=cosmo)
+                  for a in (-0.5, 0.5))
+    np.testing.assert_allclose(wind, star)

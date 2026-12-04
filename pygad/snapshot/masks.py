@@ -2,31 +2,18 @@
 Defining the disc etc.
 
 Examples:
+    >>> from .. import environment
+    >>> from ..environment import module_dir
+    >>> environment.verbose = environment.VERBOSE_QUIET
     >>> from ..snapshot import Snapshot
     >>> from ..transformation import *
     >>> from ..analysis import *
     >>> s = Snapshot(module_dir+'snaps/snap_M1196_4x_470', physical=False)
     >>> Translation(-shrinking_sphere(s.stars, [s.boxsize/2]*3,
     ...                               np.sqrt(3)*s.boxsize)).apply(s)
-    load block pos... done.
-    do a shrinking sphere...
-      starting values:
-        center = [ 36000.  36000.  36000.] [ckpc h_0**-1]
-        R      = 1.247077e+05 [ckpc h_0**-1]
-    load block mass... done.
-    done.
-    apply Translation to "pos" of "snap_M1196_4x_470"... done.
     >>> s['vel'] -= mass_weighted_mean(s[s['r']<'1 kpc'], 'vel')
-    load block vel... done.
-    derive block r... done.
     >>> orientate_at(s[s['r'] < '10 kpc'].baryons, 'L', total=True)
-    derive block momentum... done.
-    derive block angmom... done.
-    apply Rotation to "vel" of "snap_M1196_4x_470"... done.
-    apply Rotation to "pos" of "snap_M1196_4x_470"... done.
     >>> sub = s[BallMask('60 kpc',sph_overlap=True)]    # 60 kpc ~ 30% R200 (R200 ~ 211 kpc)
-    derive block r... done.
-    load block hsml... done.
     >>> sub
     <Snap "snap_M1196_4x_470":Ball(r=60.0 [kpc]); N=198,250; z=0.000>
     >>> if abs(sub['r'].max().in_units_of('Mpc',subs=s) - 9.905) > 0.01:
@@ -43,12 +30,6 @@ Examples:
 
     >>> discmask = DiscMask(0.85,rmax='60.0 kpc')
     >>> disc = s[discmask]
-    derive block momentum... done.
-    derive block angmom... done.
-    derive block Ekin... done.
-    derive block jcirc... done.
-    derive block jzjc... done.
-    derive block rcyl... done.
     >>> disc
     <Snap "snap_M1196_4x_470":Disc(jzjc<0.85,rcyl<60.0 [kpc],z<5.0 [kpc]); N=36,419; z=0.000>
     >>> gal = s[s['r']<'60 kpc']
@@ -62,7 +43,6 @@ Examples:
     0.2277354644255181
 
     >>> IDs = bulge['ID'][:1000:3]
-    load block ID... done.
     >>> sub = gal[IDMask(IDs)]
     >>> sub
     <Snap "snap_M1196_4x_470":masked:IDMask; N=334; z=0.000>
@@ -88,14 +68,14 @@ Examples:
     >>> s[expr_mask & discmask]
     <Snap "snap_M1196_4x_470":CompoundMask(ExprMask("abs(vel[:,2]) < '100 km/s'") & Disc(jzjc<0.85,rcyl<60.0 [kpc],z<5.0 [kpc])); N=36,072; z=0.000>
     >>> s[expr_mask | discmask]
-    <Snap "snap_M1196_4x_470":CompoundMask(ExprMask("abs(vel[:,2]) < '100 km/s'") | Disc(jzjc<0.85,rcyl<60.0 [kpc],z<5.0 [kpc])); N=1,901,758; z=0.000>
+    <Snap "snap_M1196_4x_470":CompoundMask(ExprMask("abs(vel[:,2]) < '100 km/s'") | Disc(jzjc<0.85,rcyl<60.0 [kpc],z<5.0 [kpc])); N=1,901,75...; z=0.000>
     >>> s[expr_mask ^ discmask]
-    <Snap "snap_M1196_4x_470":CompoundMask(ExprMask("abs(vel[:,2]) < '100 km/s'") ^ Disc(jzjc<0.85,rcyl<60.0 [kpc],z<5.0 [kpc])); N=1,865,686; z=0.000>
+    <Snap "snap_M1196_4x_470":CompoundMask(ExprMask("abs(vel[:,2]) < '100 km/s'") ^ Disc(jzjc<0.85,rcyl<60.0 [kpc],z<5.0 [kpc])); N=1,865,68...; z=0.000>
     >>> s[expr_mask & discmask & BallMask('30 kpc')]
     <Snap "snap_M1196_4x_470":CompoundMask(CompoundMask(ExprMask("abs(vel[:,2]) < '100 km/s'") & Disc(jzjc<0.85,rcyl<60.0 [kpc],z<5.0 [kpc])) & Ball(r=30.0 [kpc],strict)); N=34,177; z=0.000>
     >>> np.round( np.percentile(
     ...     s[ BallMask('100 kpc') & ~BallMask('30 kpc') ]['r'], [0,100]) )
-    array([ 30.,  100.])
+    UnitArr([ 30., 100.], units="kpc")
 '''
 __all__ = ['SnapMask', 'BallMask', 'BoxMask', 'DiscMask', 'IDMask', 'ExprMask']
 

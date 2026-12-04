@@ -6,59 +6,6 @@ All sub-modules are imported along with a "import pygad" except the
 plotting sub-module: it needs matplotlib, which is slow to import, and is loaded
 on first use of `pygad.plotting` (or with `import pygad.plotting`).
 
-doctests:
-    >>> import pygad.doctest as doctest
-    >>> import sys
-    >>> print("ATTENTION: full doctest takes a few minutes!!!", file=sys.stderr)
-    >>> print('testing module utils...', file=sys.stderr)
-    >>> doctest.testmod(utils)
-    TestResults(failed=0, attempted=5)
-    >>> print('testing module auxdata...', file=sys.stderr)
-    >>> doctest.testmod(auxdata)
-    TestResults(failed=0, attempted=4)
-    >>> print('testing module environment...', file=sys.stderr)
-    >>> doctest.testmod(environment)
-    TestResults(failed=0, attempted=4)
-    >>> print('testing module units...', file=sys.stderr)
-    >>> doctest.testmod(units)
-    TestResults(failed=0, attempted=3)
-    >>> print('testing module physics...', file=sys.stderr)
-    >>> doctest.testmod(physics)
-    TestResults(failed=0, attempted=4)
-    >>> print('testing module kernels...', file=sys.stderr)
-    >>> doctest.testmod(kernels)
-    TestResults(failed=0, attempted=3)
-    >>> print('testing module gadget...', file=sys.stderr)
-    >>> doctest.testmod(gadget)
-    TestResults(failed=0, attempted=3)
-    >>> print('testing module transformation...', file=sys.stderr)
-    >>> doctest.testmod(transformation)
-    TestResults(failed=0, attempted=54)
-    >>> print('testing module snapshot...', file=sys.stderr)
-    >>> doctest.testmod(snapshot)
-    TestResults(failed=0, attempted=118)
-    >>> print('testing module octree...', file=sys.stderr)
-    >>> doctest.testmod(octree)
-    TestResults(failed=0, attempted=3)
-    >>> print('testing module ssp...', file=sys.stderr)
-    >>> doctest.testmod(ssp)
-    TestResults(failed=0, attempted=2)
-    >>> print('testing module binning...', file=sys.stderr)
-    >>> doctest.testmod(binning)
-    TestResults(failed=0, attempted=5)
-    >>> print('testing module analysis...', file=sys.stderr)
-    >>> doctest.testmod(analysis)
-    TestResults(failed=0, attempted=6)
-
-    #>>> print('testing module tools...', file=sys.stderr)
-    #>>> doctest.testmod(.tools)
-    #TestResults(failed=0, attempted=0)
-
-    >>> print('testing module plotting...', file=sys.stderr)
-    >>> from . import plotting
-    >>> doctest.testmod(plotting)
-    TestResults(failed=0, attempted=2)
-
 For development:
     In order to make the include of pygad work:
     The submodules shall only depent globally on submodules that are listed

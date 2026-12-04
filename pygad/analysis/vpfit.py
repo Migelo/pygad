@@ -1,34 +1,43 @@
 """
 Fit a spectrum with Voigt profiles, adding lines until the desired chisq value is achieved.  
 
-Doctests:
-    >>> import pygad as pg
-    >>> ion = 'H1215'
-    >>> s = pg.Snapshot(snap_file)
-    >>> L = s.boxsize.in_units_of('Mpc', subs=s)
-    >>> H = s.cosmology.H(s.redshift).in_units_of('(km/s)/Mpc', subs=s)
-    >>> redshift = s.redshift
-    >>> box_width = s.boxsize.in_units_of('Mpc', subs=s)
-    >>> los = L.in_units_of('kpc') * np.random.rand(1,2)  # random LOS
-    >>> lambda_rest = float(pg.analysis.absorption_spectra.lines[ion]['l'].split()[0])
-    >>> spec_name = 'spec'+snap_file
-    >>> vbox = H * box_width
-    >>> v_limits = [0, vbox]
-    >>> taus, col_densities, phys_densities, temps, metallicities, vpec, v_edges, restr_column = pg.analysis.absorption_spectra.mock_absorption_spectrum_of(s, los, line_name, v_limits, Nbins=(1+int(periodic_vel))*Nbins, return_los_phys=True)
-    >>> velocities = 0.5 * (v_edges[1:] + v_edges[:-1])
-    >>> wavelengths = lambda_rest * (s.redshift + 1) * (1 + velocities / c)
-    >>> sigma_noise = 0.1  # add noise with this sigma (this gives S/N=10 per pixel)
-    >>> noise = np.random.normal(0.0, sigma_noise, len(wavelengths))
-    >>> noise_vector = np.asarray([sigma_noise] * len(noise))
-    >>> fluxes = np.exp(-np.array(taus)) + noise
-    >>> flux,noise_vector = pg.analysis.apply_LSF(wavelengths, fluxes, noise_vector, grating='COS_G130M')  # smooth with desired line spread fcn
-    >>> contin = pg.analysis.fit_continuum(wavelengths, fluxes, noise_vector, order=0)  # do continuum fitting
-    >>> fluxes = fluxes / contin
-    >>> noise_vector  = noise_vector / contin
-    >>> pg.analysis.write_spectrum(spec_name, los, lambda_rest, s.redshift, velocities, fluxes, taus, noise_vector, col_densities, phys_densities, temps, metallicities, vpec) # write spectrum
-    >>> line_list = pg.analysis.fit_profiles(ion, lam, flux, noise, chisq_lim=2.0, max_lines=7, logN_bounds=[12,19], b_bounds=[3,100], mode='Voigt')
-    >>> pg.analysis.write_lines(spec_name, line_list, 0) # append line info to spectrum file
-    >>> model_flux, N, dN, b, db, l, dl, EW = pg.analysis.plot_fit(ax[ilos], lam, flux, noise, line_list, ion, starting_pixel=istart, show_plot=True)  # plot spectrum and lines
+Examples:
+    >>> environment.verbose = environment.VERBOSE_QUIET
+    >>> l = np.linspace(1214.5, 1216.8, 400)
+    >>> tau = model_tau(lines['H1215'], [13.5, 30.0, 1215.67], l)
+    >>> fit = fit_profiles('H1215', l, np.exp(-tau), noise=np.full(len(l), 0.02))
+    >>> fit['N'].round(1), fit['b'].round(), fit['l'].round(1)
+    (array([13.5]), array([30.]), array([1215.7]))
+
+Sketch of the analysis of a snapshot's mock spectrum (`snap_file`, `ax`, ... are
+yours to define):
+    import pygad as pg
+    ion = 'H1215'
+    s = pg.Snapshot(snap_file)
+    L = s.boxsize.in_units_of('Mpc', subs=s)
+    H = s.cosmology.H(s.redshift).in_units_of('(km/s)/Mpc', subs=s)
+    redshift = s.redshift
+    box_width = s.boxsize.in_units_of('Mpc', subs=s)
+    los = L.in_units_of('kpc') * np.random.rand(1,2)  # random LOS
+    lambda_rest = float(pg.analysis.absorption_spectra.lines[ion]['l'].split()[0])
+    spec_name = 'spec'+snap_file
+    vbox = H * box_width
+    v_limits = [0, vbox]
+    taus, col_densities, phys_densities, temps, metallicities, vpec, v_edges, restr_column = pg.analysis.absorption_spectra.mock_absorption_spectrum_of(s, los, line_name, v_limits, Nbins=(1+int(periodic_vel))*Nbins, return_los_phys=True)
+    velocities = 0.5 * (v_edges[1:] + v_edges[:-1])
+    wavelengths = lambda_rest * (s.redshift + 1) * (1 + velocities / c)
+    sigma_noise = 0.1  # add noise with this sigma (this gives S/N=10 per pixel)
+    noise = np.random.normal(0.0, sigma_noise, len(wavelengths))
+    noise_vector = np.asarray([sigma_noise] * len(noise))
+    fluxes = np.exp(-np.array(taus)) + noise
+    flux,noise_vector = pg.analysis.apply_LSF(wavelengths, fluxes, noise_vector, grating='COS_G130M')  # smooth with desired line spread fcn
+    contin = pg.analysis.fit_continuum(wavelengths, fluxes, noise_vector, order=0)  # do continuum fitting
+    fluxes = fluxes / contin
+    noise_vector  = noise_vector / contin
+    pg.analysis.write_spectrum(spec_name, los, lambda_rest, s.redshift, velocities, fluxes, taus, noise_vector, col_densities, phys_densities, temps, metallicities, vpec) # write spectrum
+    line_list = pg.analysis.fit_profiles(ion, lam, flux, noise, chisq_lim=2.0, max_lines=7, logN_bounds=[12,19], b_bounds=[3,100], mode='Voigt')
+    pg.analysis.write_lines(spec_name, line_list, 0) # append line info to spectrum file
+    model_flux, N, dN, b, db, l, dl, EW = pg.analysis.plot_fit(ax[ilos], lam, flux, noise, line_list, ion, starting_pixel=istart, show_plot=True)  # plot spectrum and lines
 """
 
 __all__ = [
@@ -112,6 +121,9 @@ def fit_profiles(
             (_tau_to_flux(model_tau(line, p, l, mode)) - flux) ** 2 / noise ** 2
         ) / len(l)
 
+    def _flux_per_noise(p, l, noise, mode):
+        return _tau_to_flux(model_tau(line, p, l, mode)) / noise
+
     def _add_line(p, bnd, l, flux, l0, mode):  # adds N, b, l for a new line
         l_bounds = [l[1], l[-2]]
         b_guess = (
@@ -156,7 +168,7 @@ def fit_profiles(
     }
 
     # loop over regions
-    from scipy.optimize import minimize
+    from scipy.optimize import approx_fprime, minimize
 
     for ireg in range(len(regions_l)):
         params = []
@@ -229,17 +241,13 @@ def fit_profiles(
                         f"WARNING: region {int(ireg)} has large chisq={chisq_soln:g}; check fit"
                     )
 
-        params += 0.02 * (
-            2 * np.random.rand(len(params)) - 1
-        )  # jiggle params and refit to compute hessian
-        soln = minimize(
-            chisq_fcn,
-            params,
-            args=(l_reg, f_reg, n_reg, mode),
-            method="BFGS",
-            options={"maxiter": 100},
-        )
-        cov = soln.hess_inv  # covariance matrix of final soluiton
+        # covariance matrix from the derivatives of the model flux at the best fit
+        eps = np.sqrt(np.finfo(float).eps)
+        jac = approx_fprime(params, _flux_per_noise, eps, l_reg, n_reg, mode)
+        try:
+            cov = np.linalg.inv(jac.T @ jac)
+        except np.linalg.LinAlgError:  # not constrained by the data
+            cov = np.full((len(params), len(params)), np.inf)
 
         # append lines in this region onto line list
         if environment.verbose >= environment.VERBOSE_TACITURN:

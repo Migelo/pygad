@@ -3,19 +3,6 @@ Module for the pygad snapshots.
 
 These are structures for Gadget snapshots. The reading, though, is done by the
 gadget module.
-
-Also doctest other parts of this sub-module:
-    >>> import pygad.doctest as doctest
-    >>> doctest.testmod(snapshot)
-    TestResults(failed=0, attempted=118)
-    >>> doctest.testmod(derive_rules)
-    TestResults(failed=0, attempted=4)
-    >>> doctest.testmod(derived)
-    TestResults(failed=0, attempted=13)
-    >>> doctest.testmod(sim_arr)
-    TestResults(failed=0, attempted=18)
-    >>> doctest.testmod(masks)
-    TestResults(failed=0, attempted=45)
 '''
 from ..environment import module_dir
 # not clear how to import: are used often e.g. ege_from_form

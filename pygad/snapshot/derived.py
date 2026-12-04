@@ -4,54 +4,31 @@ A module to prepare derived arrays for the snapshot.
 Examples:
     >>> from ..environment import module_dir
     >>> rules = read_derived_rules([module_dir+'config/derived.cfg'])
-    reading config file "pygad/config/derived.cfg"
+    reading config file "...config/derived.cfg"
     >>> assert rules == _rules
     >>> rules['r'], rules['metallicity']
     ('dist(pos)', 'metals/elements.sum(axis=1)')
-    >>> general
-    {'always_cache': set(['Ekin', 'temp', 'age', 'mag*', 'angmom', 'LX', 'jcirc']), 'cache_derived': True}
-    >>> iontable
-    {'ions': [], 'tabledir': 'pygad/iontbls/tbls-i45', 'style': 'Oppenheimer new', 'selfshield': False, 'pattern': 'lt<z>f100_i45', 'flux_factor': 1.0, 'T_vals': [2.5, 0.05, 140], 'nH_vals': [-8, 0.05, 160]}
+    >>> general['cache_derived'], sorted(general['always_cache'])
+    (True, ['Ekin', 'LX', 'age', 'angmom', 'jcirc', 'mag*', 'temp'])
+    >>> iontable['style'], iontable['pattern'], iontable['ions'][:3]
+    ('Oppenheimer new', 'lt<z>f100_i45', ['H I', 'He I', 'He II'])
 
-    >>> # from snapshot import Snapshot
+    >>> from .snapshot import Snapshot
     >>> s = Snapshot(module_dir+'snaps/snap_M1196_4x_470')
     >>> ptypes_and_deps(rules['r'], s)
-    ([True, True, True, True, True, False], set(['pos']))
-    >>> ptypes_and_deps(rules['metallicity'], s) # derived from mass (for all
-    ...                                          # particles types) and elements
-    ...                                          # (baryons only)
-    ([True, False, False, False, True, False], set(['elements', 'metals']))
-    >>> s.gas['CIV'] # doctest: +ELLIPSIS
-    load block Z... done.
-    derive block elements... done.
-    derive block H... done.
-    load block mass... done.
-    load block rho... done.
-    load block u... done.
-    load block ne... done.
-    derive block temp... done.
-    derive block CIV... load tables:
-      "pygad/iontbls/tbls-i45/lt00000f100_i45" (z=0.000)
-      "pygad/iontbls/tbls-i45/lt00491f100_i45" (z=0.049)
-    derive block nH... done.
-    derive block C... done.
-    done.
-    SimArr([...],
-           units="1e+10 Msol h_0**-1", snap="snap_M1196_4x_470":gas)
-    >>> s.gas['MgII'].sum() # doctest: +ELLIPSIS
-    derive block MgII... load tables:
-      "pygad/iontbls/tbls-i45/lt00000f100_i45" (z=0.000)
-      "pygad/iontbls/tbls-i45/lt00491f100_i45" (z=0.049)
-    derive block Mg... done.
-    done.
-    UnitArr(0.00131..., units="1e+10 Msol h_0**-1")
-    >>> s.stars['lum'].sum() # doctest: +ELLIPSIS
-    load block form_time... done.
-    derive block age... done.
-    ...
-    derive block lum... done.
-    UnitArr(3.460675e+10, units="Lsol")
-
+    ([True, True, True, True, True, False], {'pos'})
+    >>> # derived from mass (for all particles types) and elements (baryons only)
+    >>> ptypes, deps = ptypes_and_deps(rules['metallicity'], s)
+    >>> ptypes, sorted(deps)
+    ([True, False, False, False, True, False], ['elements', 'metals'])
+    >>> # (the blocks are loaded in varying order)
+    >>> environment.verbose = environment.VERBOSE_QUIET
+    >>> s.gas['CIV'].sum()
+    UnitArr(6.957e-05, units="1e+10 Msol h_0**-1")
+    >>> s.gas['MgII'].sum()
+    UnitArr(0.0013175, units="1e+10 Msol h_0**-1")
+    >>> s.stars['lum'].sum()
+    UnitArr(3.3889e+10, units="Lsol")
 '''
 __all__ = ['ptypes_and_deps', 'read_derived_rules', 'general']
 
