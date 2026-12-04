@@ -1,26 +1,36 @@
-# conftest.py – monkey-patch doctest to use pygad's numeric checker, but only
-# when pytest is actually collecting doctests. Importing pygad unconditionally
-# at startup triggers pygad/__init__.py, which runs the auxiliary-data
-# bootstrap: a slow, network-dependent download when the data dirs are
-# missing. Delaying the import keeps plain `pytest` runs fast and offline-safe.
-import doctest
+"""pytest setup: `pytest` runs tests/ and the doctests of pygad/ (pyproject.toml)."""
+import os
+
+import pytest
+
+os.environ.setdefault("MPLBACKEND", "Agg")
+
+collect_ignore = [
+    "pygad/cmdtool",        # a command line tool: runs when imported
+    "pygad/mem_debug.py",   # usage sketches, not runnable examples
+    "tests/QuickStart.py",  # the tutorial, run by tests/test_quickstart.py
+]
 
 
-def _doctests_enabled(config) -> bool:
-    # Covers --doctest-modules / --doctest-glob, including via addopts.
-    # getattr guards against the doctest plugin being disabled (-p no:doctest).
-    option = config.option
-    return bool(
-        getattr(option, "doctestmodules", False)
-        or getattr(option, "doctestglob", None)
-    )
+def pytest_sessionstart(session):
+    # the first import may download the auxiliary data: show its progress
+    capture = session.config.pluginmanager.getplugin("capturemanager")
+    with capture.global_and_fixture_disabled():
+        import pygad  # noqa: F401
 
 
-def pytest_configure(config):
-    if not _doctests_enabled(config):
+@pytest.fixture(autouse=True)
+def _doctest_environment(request, monkeypatch):
+    """The output that the doctests expect, whatever ran before them."""
+    if not isinstance(request.node, pytest.DoctestItem):
+        yield
         return
-    # pytest lazily subclasses doctest.OutputChecker at collection time, so
-    # patching here (before collection) is early enough.
-    from pygad.doctest import NumericOutputChecker
 
-    doctest.OutputChecker = NumericOutputChecker
+    import numpy as np
+
+    from pygad import environment
+
+    monkeypatch.setattr(environment, "verbose", environment.VERBOSE_NORMAL)
+    # print NumPy scalars as 1.0, not np.float64(1.0)
+    with np.printoptions(legacy="1.25"):
+        yield

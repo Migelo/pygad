@@ -1,10 +1,5 @@
 '''
 Module for plotting.
-
-Also doctest other parts of this sub-module:
-    >>> import pygad.doctest as doctest
-    >>> doctest.testmod(general)
-    TestResults(failed=0, attempted=1)
 '''
 
 from .colormaps import *

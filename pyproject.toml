@@ -74,6 +74,12 @@ metadata.version.provider = "scikit_build_core.metadata.setuptools_scm"
 version_file = "pygad/_version.py"
 git_describe_command = "git describe --dirty --tags --long --match v[0-9]*"
 
+[tool.pytest.ini_options]
+testpaths = ["tests", "pygad"]
+addopts = ["--doctest-modules"]
+# NUMBER: compare floats to the precision written in the expected output
+doctest_optionflags = ["NUMBER", "NORMALIZE_WHITESPACE", "ELLIPSIS"]
+
 [tool.mypy]
 # The modules whose public API is annotated so far; add a module once its
 # public functions are. (CI: the `typecheck` job.)

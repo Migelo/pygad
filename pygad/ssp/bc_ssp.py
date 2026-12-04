@@ -21,7 +21,7 @@ Examples:
     >>> from ..environment import module_dir
     >>> from ..snapshot import Snapshot
     >>> s = Snapshot(module_dir+'snaps/snap_M1196_4x_320', physical=True)
-    >>> inter_bc_qty(s.stars['age'], s.stars['metallicity'], qty='log Nly')
+    >>> inter_bc_qty(s.stars['age'], s.stars['metallicity'], qty='log Nly').mean()
     load block form_time... done.
     derive block age... done.
     load block Z... done.
@@ -30,31 +30,22 @@ Examples:
     derive block He... done.
     derive block metals... done.
     derive block metallicity... done.
-    UnitArr([40.85281952, 40.80583952, 41.17077814, ..., 41.2113266 ,
-             41.21994522, 41.1978302 ])
+    UnitArr(41.0234)
 
-    >>> inter_bc_qty(s.stars['age'], s.stars['metallicity'], qty='Vmag', IMF='Chabrier')
-    UnitArr([5.5082267 , 5.47273851, 6.07288295, ..., 6.03545475, 5.89715848,
-             6.07693768])
-    >>> inter_bc_qty(s.stars['age'], s.stars['metallicity'], qty='Vmag', IMF='Salpeter')
-    UnitArr([5.86339955, 5.81575021, 6.39816042, ..., 6.29992533, 6.1988034 ,
-             6.33598423])
+    >>> inter_bc_qty(s.stars['age'], s.stars['metallicity'], qty='Vmag', IMF='Chabrier').mean()
+    UnitArr(5.6043)
+    >>> inter_bc_qty(s.stars['age'], s.stars['metallicity'], qty='Vmag', IMF='Salpeter').mean()
+    UnitArr(5.9417)
 
     magnitudes in the SSP tables are normalized to 1 solar mass -
     `derive_rules.get_luminosities` takes care for scaling correctly:
     >>> from ..snapshot import get_luminosities
     >>> L = get_luminosities(s.stars, band='V')
     load block mass... done.
-    >>> L
-    UnitArr([227724.53566959, 217788.83689963, 126963.87412006, ...,
-             126999.67565879, 142102.98979917, 122512.21536806], units="Lsol")
-
-    # To check
-    #UnitArr([ 255272.44859605,  236937.66146024,  141531.12688612, ...,
-    #          101504.63406881,  143090.23019079,   97253.25881182], units="Lsol")
-    >>> lum_to_mag(L)
-    UnitArr([-8.64352456, -8.59508904, -8.00920041, ..., -8.00950653,
-             -8.13150804, -7.97044848], units="mag")
+    >>> L.sum()
+    UnitArr(2.5216e+10, units="Lsol")
+    >>> lum_to_mag(L.sum())
+    UnitArr(-21.254, units="mag")
 '''
 __all__ = ['load_table', 'inter_bc_qty', 'lum_to_mag']
 

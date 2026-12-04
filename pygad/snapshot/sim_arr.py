@@ -3,27 +3,27 @@ A UnitArr that belongs to a snapshot and can have derived arrays, which are
 deleted from the snapshot, if the array changes.
 
 Examples:
-    >>> #from snapshot import Snapshot
+    >>> from .snapshot import Snapshot
     >>> from ..environment import module_dir
     >>> snap = Snapshot(module_dir+'snaps/snap_M1196_4x_470')
     >>> sa = SimArr([1,2,3], units='a kpc / h_0', dtype=float, snap=snap)
     >>> sa[:2]
-    SimArr([ 1.,  2.], units="a kpc h_0**-1", snap="snap_M1196_4x_470")
+    SimArr([1., 2.], units="a h_0**-1 kpc", snap="snap_M1196_4x_470")
     >>> sa.in_units_of('kpc')
-    UnitArr([ 1.38888889,  2.77777778,  4.16666667], units="kpc")
+    UnitArr([1.38888889, 2.77777778, 4.16666667], units="kpc")
     >>> sa.convert_to('kpc')
     >>> sa
-    SimArr([ 1.38888889,  2.77777778,  4.16666667],
+    SimArr([1.38888889, 2.77777778, 4.16666667],
            units="kpc", snap="snap_M1196_4x_470")
     >>> sa *= snap.cosmology.h_0 / snap.scale_factor
     >>> assert sa.snap is snap
 
     # Operations with SimArr's, yield simple UnitArr's
     >>> 2*sa
-    UnitArr([ 2.,  4.,  6.], units="kpc")
+    UnitArr([2., 4., 6.], units="kpc")
     >>> s = sa+sa
     >>> s
-    UnitArr([ 2.,  4.,  6.], units="kpc")
+    UnitArr([2., 4., 6.], units="kpc")
 
     Results of operations with SimArr's shall be UnitArr and must not have any
     (hidden) references to the snapshot anymore!

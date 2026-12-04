@@ -135,17 +135,17 @@ def age_from_form(form, subs, cosmic_time=None, cosmo=None, units='Gyr', paralle
         >>> age_from_form(UnitArr([0.001, 0.1, 0.5, 0.9], 'a_form'),
         ...               subs={'a':0.9, 'z':physics.a2z(0.9)},
         ...               cosmo=cosmo)
-        UnitArr([ 12.30493079,  11.75687265,   6.44278561,   0.        ], units="Gyr")
+        UnitArr([12.30493079, 11.75687265,  6.44278561,  0.        ], units="Gyr")
         >>> age_from_form(UnitArr([10.0, 1.0, 0.5, 0.1], 'z_form'),
         ...               subs={'a':0.9, 'z':physics.a2z(0.9)},
         ...               cosmo=cosmo)
-        UnitArr([ 11.82987008,   6.44278561,   3.70734788,  -0.13772577], units="Gyr")
+        UnitArr([11.82987008,  6.44278561,  3.70734788, -0.13772577], units="Gyr")
         >>> age_from_form(UnitArr([-2.0, 0.0, 1.0], '(ckpc h_0**-1) / (km/s)'),
         ...               cosmic_time='2.1 Gyr',
         ...               subs={'a':0.9, 'z':physics.a2z(0.9), 'h_0':cosmo.h_0},
         ...               cosmo=cosmo,
         ...               units='Myr')
-        UnitArr([ 4697.05769369,  2100.        ,   801.47115316], units="Myr")
+        UnitArr([4697.05769369, 2100.        ,  801.47115316], units="Myr")
     '''
     from ..snapshot.snapshot import Snapshot
     if subs is None:

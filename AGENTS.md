@@ -39,7 +39,7 @@ The canonical scripted setup is `.devcontainer/setup.sh` (used by the devcontain
 
 ## Auxiliary data (fetched on first import)
 
-`pygad/auxdata.py` downloads + extracts four tarballs into `pygad/`. `fetch_on_first_import()`, the last line of `pygad/__init__.py`, lists what is missing and fetches it with a progress bar; in a terminal it asks first. It runs once per installation: the file `pygad/.data-bootstrapped`, created atomically, marks that it did, so of many processes importing at once only one downloads, and an offline machine is not delayed on every import. Declining or a failed download does not break the import. Data still missing after that is fetched when it is needed — `auxdata.ensure_for(path)` is called where the data is read (`Snapshot`/`gadget.FileReader` for `snaps/`, `Wiersma_CoolingTable`, `IonisationTable`, `ssp.load_table`). `pygad.auxdata.fetch()` gets all of them (or `fetch('snaps')` one), as `runTestsAll.py`, `tests/test_correctness_core.py` (which opens a snapshot file directly) and the CI action do. Extraction goes into a temporary directory inside `pygad/` that is then renamed into place, so an interrupted download never leaves a half-filled data set behind that would count as present. The ion blocks (`HI`, `OVI`, …) are defined from the `ions` list in `config/derived.cfg` while the tables are not there yet (keep that list in sync with the tables).
+`pygad/auxdata.py` downloads + extracts four tarballs into `pygad/`. `fetch_on_first_import()`, the last line of `pygad/__init__.py`, lists what is missing and fetches it with a progress bar; in a terminal it asks first. It runs once per installation: the file `pygad/.data-bootstrapped`, created atomically, marks that it did, so of many processes importing at once only one downloads, and an offline machine is not delayed on every import. Declining or a failed download does not break the import. Data still missing after that is fetched when it is needed — `auxdata.ensure_for(path)` is called where the data is read (`Snapshot`/`gadget.FileReader` for `snaps/`, `Wiersma_CoolingTable`, `IonisationTable`, `ssp.load_table`). `pygad.auxdata.fetch()` gets all of them (or `fetch('snaps')` one), as `tests/test_quickstart.py`, `tests/test_correctness_core.py` (which opens a snapshot file directly) and the CI action do. Extraction goes into a temporary directory inside `pygad/` that is then renamed into place, so an interrupted download never leaves a half-filled data set behind that would count as present. The ion blocks (`HI`, `OVI`, …) are defined from the `ions` list in `config/derived.cfg` while the tables are not there yet (keep that list in sync with the tables).
 
 | Archive | Extracts to | Purpose |
 |---|---|---|
@@ -56,15 +56,15 @@ The canonical scripted setup is `.devcontainer/setup.sh` (used by the devcontain
 
 | Gate | Command | What it checks | Notes |
 |---|---|---|---|
-| **Doctest suite (primary)** | `.venv/bin/python runTestsAll.py` | doctests across every submodule | Takes a few minutes. **Exit code = number of failed doctests** (0 = pass). Fetches missing auxiliary data first; needs the C extension. |
-| **Regression tests** | `.venv/bin/python tests/test_bugfixes.py` | 3 historical bug fixes (units div, derive cache, cfg undefine) | Fast (~1 s). No auxiliary data needed beyond import. |
-| **Plotting smoke** | `cp tests/QuickStart.py . && .venv/bin/python QuickStart.py` | end-to-end plotting pipeline | Needs a non-interactive backend; heavy. |
+| **Tests (primary)** | `.venv/bin/python -m pytest` | `tests/`, the doctests of every module in `pygad/`, and the QuickStart tutorial (plotting) | **CI gate**. Takes 4–5 minutes; `pytest tests -k "not quickstart"` takes half a minute, `pytest pygad/units` runs one package's doctests. Needs the C extension and the auxiliary data. |
 | **Lint** | `.venv/bin/pre-commit run --all-files` (or `ruff check .`) | ruff `E9,E722,F,B,UP,W605` + TOML/YAML checks | **CI gate** (`lint` job). Config in `pyproject.toml` `[tool.ruff]`; F403/F405 (star imports) are ignored, plus a shrinking list of pre-existing findings that later modernisation steps remove — never add to that list. Also enforces LF line endings (`mixed-line-ending`; `.gitattributes` has `* text=auto eol=lf`). |
 | **Type check** | `.venv/bin/mypy` | the annotated modules listed in `pyproject.toml` `[tool.mypy] files` | **CI gate** (`typecheck` job). Other modules are analysed for their types but not reported (`follow_imports = "silent"`). |
 | **Import health** | `.venv/bin/python -c "import pygad"` | bootstrap + data + C ext load | The devcontainer script's final check. |
 
-### Doctest infra caveat (important)
-Tests are **doctests**, run through a **custom numeric checker** in `pygad/doctest/doctest.py` (`NumericOutputChecker`). It **normalizes away** array `shape=(...)` metadata and numpy scalar wrappers (`np.float64`, `np.True_`, `np.void`) before comparison, compares floats with `rel_tol=5e-6`/`abs_tol=1e-12`, and requires the rest of the text to match with whitespace ignored (so units such as `units="km s**-1"` count). Until 2026-12 it compared only the numbers — the units in expected outputs older than that were never checked. An expected output containing `...` (ELLIPSIS) still only has its numbers compared. Consequence: doctests will **not** catch shape regressions or dtype changes (e.g. `float32` vs `float64`). `DOCTEST_FAILURES.md` (deleted in 07fdac9; read it with `git show 07fdac9^:DOCTEST_FAILURES.md`) has the history of why each normalization was added. When you add doctests, be aware they are lenient on shape/type.
+### Doctests
+pytest collects the doctests by itself (`--doctest-modules`, set in `pyproject.toml` `[tool.pytest.ini_options]`); `conftest.py` sets the verbosity they expect and prints NumPy scalars as `1.0` rather than `np.float64(1.0)`. Floats are compared with pytest's `NUMBER` option, i.e. **to the precision written in the expected output**: write as many digits as the result reproduces on every machine (about 5), not all that were printed. Everything else, such as units, has to match exactly, except for the amount of whitespace. NumPy pads arrays by their last digits, so show a sum, a mean or rounded values rather than a long float array. Progress messages can come in varying order (dependencies are sets): set `environment.verbose = environment.VERBOSE_QUIET` in the example if that matters.
+
+`DOCTEST_FAILURES.md` (deleted in 07fdac9; read it with `git show 07fdac9^:DOCTEST_FAILURES.md`) has the history of old failures. Until 2026-12 the doctests ran through `runTestsAll.py` and a custom checker, which skipped some modules.
 
 ## Repo layout
 
@@ -90,13 +90,12 @@ pygad/
   cloudy/              treecol.py (HEALPix tree column density), cloudy_tables.py
   analysis/            absorption_spectra.py (~84KB, largest file), fit_profiles.py (~60KB Voigt fitting), halo.py, properties.py, sph_eval.py, vpfit.py
   plotting/            maps.py, general.py, profiles.py, colormaps.py (matplotlib; imported on first use — see below)
-  doctest/             the custom doctest runner + numeric checker
   cmdtool/             gCache.py — snapshot caching CLI backend
   tracing/             gtracepy3, gtracegaspy3 — gas-tracing pipeline scripts
 commands/              CmdCatalog.py, CmdStarform.py, CmdTraceGas.py
 bin/                   ginsp, gconv, gCache3, gCatalog3, gStarform3 — installed console scripts
 tests/                 pytest regression tests (test_critical_*.py, test_bugfixes.py), QuickStart.py
-runTestsAll.py         doctest runner entry point
+conftest.py            pytest setup for the doctests
 pyproject.toml         metadata, deps, scikit-build-core / setuptools-scm / ruff config
 CMakeLists.txt         builds cpygad.so (GSL + OpenMP), installs bin/ scripts
 ```
@@ -115,7 +114,7 @@ CMakeLists.txt         builds cpygad.so (GSL + OpenMP), installs bin/ scripts
 - **Paths:** use `pathlib.Path(...).expanduser()` for user-supplied paths (and read the expanded path, not the original string). `environment.module_dir` stays a `str` ending in `/` because doctests and user code concatenate it.
 - **Diagnostics go through logging.** Library code reports progress with `environment.log(environment.VERBOSE_X, *values, end=...)` (print()'s arguments) behind the usual `if verbose >= environment.VERBOSE_X:` guard. The guard (global `environment.verbose` or a function's `verbose=` argument) decides what is emitted. `log` sends it to the `pygad` logger (`environment.logger`) with a standard level (`LOG_LEVELS`: TACITURN/NORMAL → INFO, TALKY → DEBUG). Its default handler writes to the *current* `sys.stdout` like print() did, so doctests see it, and a handler or `logger.setLevel` can redirect or silence it. Warnings printed to stderr and the CLI tools' (`cmdtool/`, `tracing/`, `bin/`) output are still print()s.
 - **Type hints:** the public API of the modules in `[tool.mypy] files` (`units/`, `environment.py`, `auxdata.py`, `snapshot/snapshot.py`'s `Snapshot`) is annotated; keep new public functions there annotated. `units.units` defines the aliases `UnitLike` (what `Unit()` accepts) and `Subs` (substitutions or a snapshot). The `UnitArr` overrides of `ndarray` methods (operators, reductions, `astype`, …) are left unannotated: numpy's stubs type them with many overloads that a subclass would have to match.
-- **Doctests are the test suite.** Most functions carry `>>>` examples; the numeric checker makes them tolerant. When changing a function's numeric output, update its doctest expected values and re-run `runTestsAll.py`.
+- **Doctests are the test suite.** Most functions carry `>>>` examples. When changing a function's numeric output, update its doctest expected values and re-run `pytest`.
 
 ## Known issues & where to look
 
@@ -127,7 +126,7 @@ CMakeLists.txt         builds cpygad.so (GSL + OpenMP), installs bin/ scripts
 ## Working in this repo — quick rules
 
 1. **Always use the `.venv` (Python 3.12).** Never the system Python.
-2. After any source change to `pygad/`, re-run `.venv/bin/python runTestsAll.py` and `.venv/bin/python tests/test_bugfixes.py`. A change to a C signature requires a rebuild (`pip install -e .` again).
+2. After any source change to `pygad/`, re-run `.venv/bin/python -m pytest`. A change to a C signature requires a rebuild (`pip install -e .` again).
 3. Do not add `print()` diagnostics to library code — use `environment.log` (see Conventions).
 4. Prefer specific `except SomeError:` over bare `except:` / `except Exception:` — bare-except swallowing is the single biggest debuggability problem here.
 5. When you see `==` where an assignment is intended, or `not a==b and c==d` without parentheses, treat it as a bug, not style.
