@@ -77,8 +77,10 @@ $ cd pygad
 $ pip install .
 ```
 For full functionality, pygad needs the tables for the [Bruzual & Charlot (2003)][BC03] SSP model and ionisation Cloudy tables (here for [Haardt & Madau, 2001][HM01]) as well as some test snapshots and cooling function tables.
-They are published as assets of this repository's `pygad-data` release and downloaded into the package directory the first time they are needed (each data set on its own; `import pygad` itself downloads nothing).
-To get all of them up front, e.g. before working offline:
+They are published as assets of this repository's `pygad-data` release and downloaded into the package directory (~860 MB, ~2.2 GB extracted) the first time you import pygad.
+In a terminal, pygad asks first; scripts and notebooks download right away.
+If you decline (or set `PYGAD_SKIP_DATA_BOOTSTRAP=1`), or if the download fails, each data set is downloaded when it is first needed.
+To get them by hand, e.g. before working offline:
 
 ```python
 import pygad

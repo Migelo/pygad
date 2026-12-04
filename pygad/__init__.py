@@ -154,3 +154,6 @@ except ImportError:
     del version, PackageNotFoundError
 if environment.verbose > environment.VERBOSE_QUIET:
     environment.log(environment.VERBOSE_TACITURN, 'imported pygad', __version__)
+
+# last, so that the package is complete whatever happens to the download
+auxdata.fetch_on_first_import()

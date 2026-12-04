@@ -27,7 +27,7 @@ uv venv --python 3.12 .venv
 VIRTUAL_ENV="$PWD/.venv" uv pip install -e ".[dev]"
 .venv/bin/pre-commit install   # optional: lint on commit
 
-# 3. smoke check (downloads nothing; the auxiliary data is fetched on first use — see below)
+# 3. smoke check (the first import downloads the auxiliary data — see below; PYGAD_SKIP_DATA_BOOTSTRAP=1 skips that)
 .venv/bin/python -c "import pygad; print(pygad.__version__)"
 ```
 
@@ -35,11 +35,11 @@ The canonical scripted setup is `.devcontainer/setup.sh` (used by the devcontain
 
 ### Known setup landmines
 - **The editable install does not rebuild C++ automatically.** After changing anything under `pygad/C/`, re-run `uv pip install -e .`. For a quick source-tree build without pip: `cmake -S . -B build/dev && cmake --build build/dev` (puts `cpygad.so` into `pygad/C/`; an editable install's own build still takes precedence).
-- **The first use of a data set downloads it** (see next section): e.g. the first `runTestsAll.py` fetches all ~860 MB (~2.2 GB extracted) and needs network access. `import pygad` itself downloads nothing.
+- **The first `import pygad` downloads ~860 MB** (~2.2 GB extracted; see next section) if the data are missing. Without a terminal (agents, scripts, CI) it does so without asking; set `PYGAD_SKIP_DATA_BOOTSTRAP=1` to only import.
 
-## Auxiliary data (fetched lazily)
+## Auxiliary data (fetched on first import)
 
-`pygad/auxdata.py` downloads + extracts each of four tarballs into `pygad/` the first time it is needed — `auxdata.ensure_for(path)` is called where the data is read (`Snapshot`/`gadget.FileReader` for `snaps/`, `Wiersma_CoolingTable`, `IonisationTable`, `ssp.load_table`). `pygad.auxdata.fetch()` gets all of them (or `fetch('snaps')` one), as `runTestsAll.py`, `tests/test_correctness_core.py` (which opens a snapshot file directly) and the CI action do. Extraction goes into a temporary directory inside `pygad/` that is then renamed into place, so an interrupted download never leaves a half-filled data set behind that would count as present. The ion blocks (`HI`, `OVI`, …) are defined from the `ions` list in `config/derived.cfg` while the tables are not there yet (keep that list in sync with the tables).
+`pygad/auxdata.py` downloads + extracts four tarballs into `pygad/`. `fetch_on_first_import()`, the last line of `pygad/__init__.py`, lists what is missing and fetches it with a progress bar; in a terminal it asks first. It runs once per installation: the file `pygad/.data-bootstrapped`, created atomically, marks that it did, so of many processes importing at once only one downloads, and an offline machine is not delayed on every import. Declining or a failed download does not break the import. Data still missing after that is fetched when it is needed — `auxdata.ensure_for(path)` is called where the data is read (`Snapshot`/`gadget.FileReader` for `snaps/`, `Wiersma_CoolingTable`, `IonisationTable`, `ssp.load_table`). `pygad.auxdata.fetch()` gets all of them (or `fetch('snaps')` one), as `runTestsAll.py`, `tests/test_correctness_core.py` (which opens a snapshot file directly) and the CI action do. Extraction goes into a temporary directory inside `pygad/` that is then renamed into place, so an interrupted download never leaves a half-filled data set behind that would count as present. The ion blocks (`HI`, `OVI`, …) are defined from the `ions` list in `config/derived.cfg` while the tables are not there yet (keep that list in sync with the tables).
 
 | Archive | Extracts to | Purpose |
 |---|---|---|
@@ -49,8 +49,8 @@ The canonical scripted setup is `.devcontainer/setup.sh` (used by the devcontain
 | `bc03.tar.gz` | `pygad/bc03/` | Bruzual & Charlot 2003 SSP model |
 
 - **Base URL** defaults to `https://github.com/Migelo/pygad/releases/download/pygad-data`. Override with env var **`PYGAD_DATA_BASE_URL`**.
-- **`PYGAD_SKIP_DATA_BOOTSTRAP=1`** skips the devcontainer script's up-front download (`.devcontainer/setup.sh`); pygad then fetches on first use.
-- CI caches the four extracted directories (`.github/actions/setup-pygad`) and runs `pygad.auxdata.fetch()` on a cache miss. The macOS job only builds the wheel and imports pygad, which needs no data.
+- **`PYGAD_SKIP_DATA_BOOTSTRAP=1`** skips the download on first import and the devcontainer script's (`.devcontainer/setup.sh`); pygad then fetches each data set when it is needed.
+- CI caches the four extracted directories (`.github/actions/setup-pygad`) and runs `pygad.auxdata.fetch()` on a cache miss. The macOS job only builds the wheel and imports pygad with `PYGAD_SKIP_DATA_BOOTSTRAP=1`.
 
 ## Verification gates
 
@@ -71,7 +71,7 @@ Tests are **doctests**, run through a **custom numeric checker** in `pygad/docte
 ```
 pygad/
   __init__.py          package bootstrap: gc tuning, submodule imports, lazy `plotting` (module __getattr__)
-  auxdata.py           lazy download/extraction of the auxiliary data (see above)
+  auxdata.py           download/extraction of the auxiliary data (see above)
   environment.py       verbosity levels, gc_full_collect, module_dir
   tools.py             large misc collection (traced-gas readers, zoom prep, info files) ~49KB
   mem_debug.py         memory-tracking helpers
