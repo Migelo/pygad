@@ -78,20 +78,20 @@ target-version = "py311"
 extend-include = ["bin/*", "pygad/tracing/gtrace*"]
 
 [tool.ruff.lint]
-select = ["E9", "F", "B", "UP"]
+select = ["E9", "E722", "F", "B", "UP", "W605"]
 ignore = [
     # `from ... import *` is the package-wide export convention (see
     # AGENTS.md); removed incrementally, leaf packages first.
     "F403",
     "F405",
+    # zip() truncation is relied upon (e.g. pairwise zip(a, a[1:])); adding
+    # strict= everywhere would be either noise or a behaviour change.
+    "B905",
     # ------------------------------------------------------------------
     # Pre-existing findings, ignored only so that CI can gate on everything
     # else today. Each modernisation step deletes the entries it fixes;
     # do not add new ones.
     # ------------------------------------------------------------------
-    # step 2: syntax upgrades + specific exceptions
-    "UP004", "UP008", "UP009", "UP015", "UP024", "UP028", "UP031", "UP032",
-    "UP034", "UP039", "B904", "B028", "B905", "B010",
     # step 3: correctness (real or latent bugs)
     "F821", "F823", "F507", "F811", "F402", "F841", "B004", "B006", "B007",
     "B008", "B011", "B015", "B018", "B023",

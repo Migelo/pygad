@@ -51,7 +51,7 @@ def test_read_traced_gas_type4_star_event_is_4element_sequence(tmp_path):
     for ID, rec in tr.items():
         for event in rec[1:]:
             event = np.asarray(event)
-            assert event.ndim == 1, "ID %d: scalar event %r" % (ID, event)
+            assert event.ndim == 1, f"ID {int(ID)}: scalar event {event!r}"
             assert event.shape[0] in (4, 5, 6)
 
     # The final star-formation event of each star record must be exactly

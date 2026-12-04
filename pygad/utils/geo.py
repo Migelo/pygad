@@ -218,7 +218,7 @@ def find_maxima_prominence_isolation(arr, prominence=None, sortby='index',
     elif sortby == 'isolation':
         maxima = sorted(maxima, key=lambda ex: ex[4], reverse=descending)
     else:
-        raise ValueError('Cannot sort by "%s" -  unknown property.' % sortby)
+        raise ValueError(f'Cannot sort by "{sortby}" -  unknown property.')
     return np.array([(idx, val, prom, iso) for _, val, idx, prom, iso in maxima],
                     dtype=[('index', int), ('value', arr.dtype),
                            ('prominence', arr.dtype), ('isolation', int)])

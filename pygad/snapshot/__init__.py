@@ -29,5 +29,5 @@ from .snapshot import *
 from .snapshotcache import *
 
 read_derived_rules(['./derived.cfg',
-                   os.getenv("HOME")+'/.config/pygad/derived.cfg',
+                   '~/.config/pygad/derived.cfg',
                    module_dir+'config/derived.cfg'])

@@ -206,12 +206,12 @@ def load_table(qty, metal_code, folder=None, base=None, ending=None, IMF=None):
             found = True
 
     if not found:
-        raise RuntimeError('Could not find the quantity "%s" in the ' % qty +
+        raise RuntimeError(f'Could not find the quantity "{qty}" in the ' +
                            'SSP tables.')
     else:
         if environment.verbose >= environment.VERBOSE_TALKY:
-            print(("Using SSP table: " + folder + '/' +
-                  (base % metal_code) + '.' + ending))
+            print("Using SSP table: " + folder + '/' +
+                  (base % metal_code) + '.' + ending)
 
     return tbl[:, 0], tbl[:, columns.index(qty)]
 
@@ -241,7 +241,7 @@ def inter_bc_qty(age, Z, qty, units=None, IMF=None):
                             fit eachother.
     '''
     if environment.verbose >= environment.VERBOSE_TALKY:
-        print(('interpolate SSP tables for qty "%s"...' % qty))
+        print(f'interpolate SSP tables for qty "{qty}"...')
 
     age = np.log10(UnitQty(age, 'yr')).view(np.ndarray)
     Z = UnitQty(Z).view(np.ndarray)
@@ -268,10 +268,8 @@ def inter_bc_qty(age, Z, qty, units=None, IMF=None):
 
     if environment.verbose >= environment.VERBOSE_TALKY:
         print('table limits:')
-        print(('  age [yr]:    %.2e - %.2e' % (10**age_bins.min(),
-                                               10**age_bins.max())))
-        print(('  metallicity: %.2e - %.2e' % (min(metallicity_name.keys()),
-                                               max(metallicity_name.keys()))))
+        print(f'  age [yr]:    {10**age_bins.min():.2e} - {10**age_bins.max():.2e}')
+        print(f'  metallicity: {min(metallicity_name.keys()):.2e} - {max(metallicity_name.keys()):.2e}')
 
     if environment.verbose >= environment.VERBOSE_TALKY:
         print('interpolate in age...')

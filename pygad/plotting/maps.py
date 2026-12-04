@@ -195,9 +195,9 @@ def plot_map(m, colors=None, extent=None, vlim=None, clim=None,
     if showcbar:
         if cbartitle is None:
             if units is not None:
-                cbartitle = r'[$%s$]' % units.latex()
+                cbartitle = rf'[${units.latex()}$]'
                 if (logscale and colors is None) or (clogscale and colors is not None):
-                    cbartitle = r'$\log_{10}$(%s)' % cbartitle
+                    cbartitle = rf'$\log_{{10}}$({cbartitle})'
             else:
                 cbartitle = ''
         cbar = add_cbar(ax, cbartitle, clim=clim, cmap=cmap,
@@ -222,7 +222,7 @@ def image(s, qty=None, av=None, units=None, logscale=None, surface_dens=None,
           scaleunits=None, fontcolor='white', fontsize=14, outline=True,
           im_alpha=None, interpolation='nearest', maps=None,
           zero_is_white=False, **kwargs):
-    '''
+    r'''
     Show an image of the snapshot.
 
     By default the mass is plotted with the colormap `CM_DEF` if `colors` is
@@ -347,7 +347,7 @@ def image(s, qty=None, av=None, units=None, logscale=None, surface_dens=None,
     zaxis = (set([0,1,2]) - set([xaxis, yaxis])).pop()
     if set([xaxis, yaxis, zaxis]) != set([0,1,2]):
         raise ValueError('x- and y-axis must be different and in [0,1,2], ' + \
-                         'but it is xaxis=%s, yaxis=%s!' % (xaxis, yaxis))
+                         f'but it is xaxis={xaxis}, yaxis={yaxis}!')
 
     # setting default values for arguments
     if units is not None:
@@ -414,7 +414,7 @@ def image(s, qty=None, av=None, units=None, logscale=None, surface_dens=None,
                 if cmap is None:        cmap = 'age'
                 if clim is None:        clim = [0,13]
                 if cbartitle is None:   cbartitle = '(V-band weighted) age ' + \
-                                                    '$[\mathrm{Gyr}]$'
+                                                    r'$[\mathrm{Gyr}]$'
             elif (len(s)!=0 and len(s.gas)==len(s)) \
                     or (s.descriptor.endswith('gas') and len(s)==0):
                 # gas only
@@ -426,8 +426,7 @@ def image(s, qty=None, av=None, units=None, logscale=None, surface_dens=None,
             else:
                 if cmap is None:        cmap = 'BlackGreen' if len(s.baryons)==0 \
                                                     else 'BlackPurple'
-                if cbartitle is None:   cbartitle = r'$\log_{10}(\Sigma\,[%s])$' % (
-                                                        units.latex() )
+                if cbartitle is None:   cbartitle = rf'$\log_{{10}}(\Sigma\,[{units.latex()}])$'
     if logscale is None: logscale = True
     if cmap is None: cmap = CM_DEF if colors is None else 'isolum'
     if csurf_dens is None: csurf_dens = False
@@ -516,7 +515,7 @@ def image(s, qty=None, av=None, units=None, logscale=None, surface_dens=None,
         if isinstance(cqty,str):
             cname = cqty
             if reduction is not None:
-                cname = '%s(%s)' % (reduction, cname)
+                cname = f'{reduction}({cname})'
             cunits = None if len(s)==0 else s.get(cqty).units
             if cunits is None and units is not None:
                 cunits = units
@@ -534,7 +533,7 @@ def image(s, qty=None, av=None, units=None, logscale=None, surface_dens=None,
         if cunits is None or cunits == 1:
             cunits_name = ''
         else:
-            cunits_name = r'[$%s$]' % cunits.latex()
+            cunits_name = rf'[${cunits.latex()}$]'
         cbartitle = cname + ' ' + cunits_name
         if (logscale and colors is None) or \
                 (clogscale and colors is not None):
@@ -592,7 +591,7 @@ def phase_diagram(s, rho_units='g/cm**3', T_units='K',
         th = UnitScalar(rho_threshold)
         try:
             th = th.in_units_of(rho_units)
-        except:
+        except UnitError:
             # particle threshold, take the primorial mean particle mass
             # TODO: improve?
             from ..physics import m_u
@@ -605,9 +604,9 @@ def phase_diagram(s, rho_units='g/cm**3', T_units='K',
         ax.hlines( np.log10(th), ax.get_xlim()[0], ax.get_xlim()[1],
                    color=threshold_col )
 
-    ax.set_xlabel( r'$\log_{10}(\rho\,[%s])$' % Unit(rho_units).latex(),
+    ax.set_xlabel( rf'$\log_{{10}}(\rho\,[{Unit(rho_units).latex()}])$',
                    fontsize=16 )
-    ax.set_ylabel( r'$\log_{10}(T\,[%s])$' % Unit(T_units).latex(),
+    ax.set_ylabel( rf'$\log_{{10}}(T\,[{Unit(T_units).latex()}])$',
                    fontsize=16 )
 
     if kwargs['showcbar']:
@@ -686,7 +685,7 @@ def over_plot_species_phases(s, species=None, extent=None, enclose=0.8,
     linewidths = np.array(linewidths)[argsort[::-1]]
     enclose = np.array(enclose)[argsort[::-1]]
     if frac_rel_to not in ['phase', 'snap']:
-        raise ValueError('Unkown mode frac_rel_to="%s"' % frac_rel_to)
+        raise ValueError(f'Unkown mode frac_rel_to="{frac_rel_to}"')
     if colors is None:
         colors = [ str(c['color']) for c in mpl.rcParams['axes.prop_cycle'] ]
     if not hasattr(colors,'__getitem__'):
@@ -718,7 +717,7 @@ def over_plot_species_phases(s, species=None, extent=None, enclose=0.8,
         fig = ax.get_figure()
     try:
         renderer = fig.canvas.get_renderer()
-    except:
+    except AttributeError:  # backend without get_renderer
         renderer = None
 
     log_rho = np.log10( s.gas['rho'].in_units_of(rho_units) )
@@ -727,12 +726,12 @@ def over_plot_species_phases(s, species=None, extent=None, enclose=0.8,
     for n,spec in enumerate(species):
         label = species_labels[n]
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('plot distribution of %s...' % label)
+            print(f'plot distribution of {label}...')
         c = colors[n%len(colors)]
         ls = linestyles[n%len(linestyles)]
         sub = s.gas.get(spec)
         if np.any(sub<0):
-            raise ValueError('"%s" is not positive semi-definite!' % spec)
+            raise ValueError(f'"{spec}" is not positive semi-definite!')
         sub_phase = gridbin2d(log_rho, log_T, qty=sub, extent=extent)
         M_sub = sub_phase.sum() if (frac_rel_to=='phase') else sub.sum()
         levels = [ brentq(lambda l: sub_phase[sub_phase>l].sum()-x*M_sub,
@@ -750,7 +749,7 @@ def over_plot_species_phases(s, species=None, extent=None, enclose=0.8,
             inv_trans = ax.transAxes.inverted()
             bb = inv_trans.transform_bbox(txt.get_window_extent(renderer=renderer))
             txt_pos += bb.width + 0.05
-        except:
+        except (AttributeError, RuntimeError):  # no renderer for the extent
             txt_pos += 0.12
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
@@ -814,8 +813,8 @@ def vec_field(s, qty, extent, field=False, av=None, reduction=None,
         field = False
 
     if isinstance(qty,str):
-        qty_x = s.get('%s[:,%d]' % (qty,xaxis))
-        qty_y = s.get('%s[:,%d]' % (qty,yaxis))
+        qty_x = s.get(f'{qty}[:,{int(xaxis)}]')
+        qty_y = s.get(f'{qty}[:,{int(yaxis)}]')
     else:
         qty_x = qty[:,xaxis]
         qty_y = qty[:,yaxis]
@@ -878,7 +877,7 @@ def correlation_chart(variables, labels=None, title='correlations', bins=30,
                          cmap='gray_r', bins=bins,
                          showcbar=False, ax=ax )
             r = np.corrcoef(variables[x], variables[y])[0,1]
-            ax.text( 0.05, 0.95, 'r=%.2f'%r,
+            ax.text( 0.05, 0.95, f'r={r:.2f}',
                      horizontalalignment='left',
                      verticalalignment='top',
                      transform=ax.transAxes )

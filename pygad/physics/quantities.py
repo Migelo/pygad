@@ -85,7 +85,7 @@ except KeyError:
     raise
 
 
-class solar(object):
+class solar:
     '''
     Class serving as a structure for holding solar values.
 
@@ -416,7 +416,7 @@ def SMH_Kravtsov_2014(M_halo, type='200c', return_scatter=False):
     log10_SM = _Behroozi_function(
         np.log10(M_halo), log10_M1, log10_eps, alpha, delta, gamma)
     if return_scatter:
-        warnings.warn('Scatter of 0.2 dex in Kravtsov et al. (2014) not sure!')
+        warnings.warn('Scatter of 0.2 dex in Kravtsov et al. (2014) not sure!', stacklevel=2)
         return 10 ** log10_SM / M_halo, \
             10 ** (log10_SM - 0.2) / M_halo, 10 ** (log10_SM + 0.2) / M_halo
     else:
@@ -452,7 +452,7 @@ def Reff_van_der_Wel_2014(M_stars, z, type, return_scatter=False):
     z = float(z)
     if z > z_edges[-1]:
         raise ValueError(
-            'The redshift has to be less than %.3f.' % z_edges[-1])
+            f'The redshift has to be less than {z_edges[-1]:.3f}.')
 
     A_bins = {'ETG': [0.60, 0.42, 0.22, 0.09, -0.05, -0.06],
               'LTG': [0.86, 0.78, 0.70, 0.65, 0.55, 0.51]}
@@ -539,7 +539,7 @@ def SFR_Elbaz_2007(M_star, z=0.0, return_scatter=False):
 
 
 def Jeans_length(T, rho, mu='1 u', units='kpc'):
-    '''
+    r'''
     The Jeans length.
 
     ... as in:
@@ -600,7 +600,7 @@ def Jeans_length(T, rho, mu='1 u', units='kpc'):
 
 
 def Jeans_mass(T, rho, mu='1 u', units='Msol'):
-    '''
+    r'''
     The Jeans mass.
 
     ... as in:

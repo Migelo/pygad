@@ -28,7 +28,7 @@ def find_peaks(flux_data, wavelength_data, min_height, distance):
     return (index, height, widths)
 
 
-class Spectrum(object):
+class Spectrum:
     def __init__(self, spectrum_file, **kwargs):
         self.spectrum_file = spectrum_file
         for key in kwargs:
@@ -281,7 +281,7 @@ class Spectrum(object):
                 alpha=0.5,
                 lw=1,
                 ls="--",
-                label="%g %g" % (self.line_list["N"][i], self.line_list["b"][i]),
+                label=f"{self.line_list['N'][i]:g} {self.line_list['b'][i]:g}",
             )
 
         # ax.plot(x_val, self.fluxes_model, label='model', c='tab:pink', ls='--', lw=2)
@@ -665,8 +665,7 @@ def fit_profiles_sat(
             sat_regions = True
             if verbose:
                 print(
-                    "Region %d has %d saturated area(s) at pixels:"
-                    % (ireg, len(regions_i_sat)),
+                    f"Region {int(ireg)} has {len(regions_i_sat)} saturated area(s) at pixels:",
                     regions_i_sat,
                 )
             for ireg_sat in range(len(regions_l_sat)):
@@ -736,7 +735,7 @@ def fit_profiles_sat(
                 params = np.array([Nbest, bbest, middle_guess])
                 if verbose:
                     print(
-                        "Found best-fit sat line (chisq=%g) with params" % (chisq_best),
+                        f"Found best-fit sat line (chisq={chisq_best:g}) with params",
                         params,
                     )
 
@@ -817,14 +816,9 @@ def fit_profiles_sat(
             """
             if verbose:
                 print(
-                    "Saturated line gives full region %d (%g-%g): chisq= %g with %d lines"
-                    % (
-                        ireg,
-                        regions_l[ireg, 0],
-                        regions_l[ireg, 1],
-                        chisq_soln,
-                        int(len(params_reg) / 3),
-                    )
+                    f"Saturated line gives full region {int(ireg)} "
+                    f"({regions_l[ireg, 0]:g}-{regions_l[ireg, 1]:g}): "
+                    f"chisq= {chisq_soln:g} with {int(len(params_reg) / 3)} lines"
                 )
 
             params = np.reshape(params_reg, (int(len(params_reg) / 3), 3))
@@ -973,8 +967,8 @@ def fit_profiles_sat(
             chisq_soln = _chisq(params, l_reg, f_reg, n_reg, mode)
             if verbose:
                 print(
-                    "Region %d: %d lines gives chisq=%g (%g) after %d iters"
-                    % (ireg, n_lines, chisq_soln, chisq_accept, soln.nit)
+                    f"Region {int(ireg)}: {int(n_lines)} lines gives chisq={chisq_soln:g} "
+                    f"({chisq_accept:g}) after {int(soln.nit)} iters"
                 )
             if chisq_soln < chisq_best:
                 best_nlines = n_lines
@@ -998,8 +992,7 @@ def fit_profiles_sat(
             chisq_soln = _chisq(params, l_reg, f_reg, n_reg, mode)
             if verbose:
                 print(
-                    "Region %d: Reverting to best with with %d lines and chisq=%g"
-                    % (ireg, n_lines, chisq_soln)
+                    f"Region {int(ireg)}: Reverting to best with with {int(n_lines)} lines and chisq={chisq_soln:g}"
                 )
             chisq_fcn = lambda *args: _chisq(*args)
             soln = minimize(
@@ -1105,7 +1098,7 @@ def fit_profiles_sat(
             if delta_chisq < 0.01 or chisq_trial < chisq_accept:
                 if verbose:
                     print(
-                        "Removing line %d (N=%g)?" % (i_del, N_array[i_del]),
+                        f"Removing line {int(i_del)} (N={N_array[i_del]:g})?",
                         chisq_trial,
                         chisq_soln,
                         abs(chisq_trial - chisq_soln) / chisq_trial,
@@ -1123,8 +1116,7 @@ def fit_profiles_sat(
             )
             if chisq_soln > chisq_accept:
                 print(
-                    "Region %d: WARNING large chisq=%g > %g; check fit"
-                    % (ireg, chisq_soln, chisq_accept)
+                    f"Region {int(ireg)}: WARNING large chisq={chisq_soln:g} > {chisq_accept:g}; check fit"
                 )
 
         # load final line list
@@ -1321,7 +1313,7 @@ def find_regions(
             break
 
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print("Found {} detection regions".format(len(regions_l)))
+        print(f"Found {len(regions_l)} detection regions")
     return np.array(regions_l), np.array(regions_i), det_ratio
 
 
@@ -1476,7 +1468,7 @@ def find_regions_sat(
                 break
 
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print("Found {} saturated regions".format(len(regions_l)))
+        print(f"Found {len(regions_l)} saturated regions")
 
     # bounding_regions_i = [regions_i[0]-10,regions_i[-1]+10]
     return np.array(regions_l), np.array(regions_i), np.array(bounding_regions_i)
@@ -1526,7 +1518,7 @@ def EquivalentWidth(fluxes, waves):
 if __name__ == "__main__":
     model = sys.argv[1]
     wind = sys.argv[2]
-    snap = str("%.3d" % int(sys.argv[3]))
+    snap = str(f"{int(sys.argv[3]):03}")
     i = int(sys.argv[4])
 
     vel_range = 600.0

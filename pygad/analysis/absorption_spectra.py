@@ -114,7 +114,7 @@ from scipy.special import wofz
 from .. import C, environment, gadget, utils
 from ..kernels import *
 from ..physics import c, epsilon0, kB, m_e, q_e
-from ..units import Unit, UnitArr, UnitQty, UnitScalar
+from ..units import Unit, UnitArr, UnitError, UnitQty, UnitScalar
 
 # loading line data from .csv file [initially saved using lines dict defined in this file,
 # .csv file can be manually updated with updated line data.]
@@ -163,7 +163,7 @@ def Gaussian(x, sigma):
 
                               1                /    1     x^2    \
     G (x; sigma)  =  --------------------  exp | - --- --------- |
-                      sigma sqrt( 2 pi )       \    2   sigma^2  /
+                      sigma sqrt( 2 pi )       \\    2   sigma^2  /
 
     which is normed to 1.
 
@@ -206,7 +206,7 @@ def Voigt(x, sigma, gamma):
                            oo
                            /\
     V (x; gamma, sigma) =  |  dx' G(x';sigma) L(x-x';gamma)
-                          \/
+                          \\/
                          -oo
 
     which is normed to one, since G and L are normed to 1.
@@ -294,7 +294,7 @@ def line_profile(
     N = UnitScalar(N)
     try:
         N = N.in_units_of("cm**-2")
-    except:
+    except UnitError:  # given as mass column density
         N = (N / atomwt).in_units_of("cm**-2")
     sigma0 = f * q_e**2 / (4.0 * epsilon0 * m_e * c)
     sigma0.convert_to("cm**2 / s")
@@ -320,7 +320,7 @@ def line_profile(
     elif mode in ["Lorentzian", "natural", "intrinsic"]:
         phi = Lorentzian(x, gamma)
     else:
-        raise ValueError('Unknown mode "%s"' % mode)
+        raise ValueError(f'Unknown mode "{mode}"')
     phi = UnitArr(phi, "1/Hz")
     tau = sigma0 * phi * N
     tau.convert_to(1)
@@ -372,7 +372,7 @@ def curve_of_growth(line, b, Nlim=(10, 21), bins=30, mode="Voigt"):
         while tau[0] > 1e-3 or tau[-1] > 1e-3:
             lim_ = l0 + np.array(lim)
             l, tau = line_profile(
-                line, "%g cm**-2" % N_, b=b, lim=lim_, bins=bins, mode=mode
+                line, f"{N_:g} cm**-2", b=b, lim=lim_, bins=bins, mode=mode
             )
             lim, bins = [2 * lim[0], 2 * lim[1]], 2 * bins
         dl = UnitArr(l[1] - l[0], l.units)
@@ -481,13 +481,13 @@ def find_line_contributers(
     if isinstance(line, str):
         line = str(line)
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print((
+        print(
             "find all necessary particles, beginning with those that have "
             + "the highest column density along the line of sight, that are "
-            + "needed for getting %.1f%% of the total EW" % (100.0 * threshold)
-        ))
+            + f"needed for getting {100.0 * threshold:.1f}% of the total EW"
+        )
         if isinstance(line, str):
-            print(('  line "%s" at %s' % (line, los)))
+            print(f'  line "{line}" at {los}')
 
     if isinstance(line, str):
         line = lines[line]
@@ -507,10 +507,10 @@ def find_line_contributers(
     elif EW_space == "velocity":
         edges = v_edges
     else:
-        raise ValueError('Unknown `EW_space`: "%s"!' % EW_space)
+        raise ValueError(f'Unknown `EW_space`: "{EW_space}"!')
     EW_full = EW(taus, edges)
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(("in %s space EW = %s" % (EW_space, EW_full)))
+        print(f"in {EW_space} space EW = {EW_full}")
 
     # bisect by percentiles
     if environment.verbose >= environment.VERBOSE_NORMAL:
@@ -539,14 +539,10 @@ def find_line_contributers(
     contributing = np.array((restr_column > Nmid), dtype=bool)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print((
-            "%s of the %s N_intersecting particles needed "
-            % (
-                utils.nice_big_num_str(np.sum(contributing)),
-                utils.nice_big_num_str(N_intersecting),
-            )
-            + "for a line with >= %.1f%% of the EW" % (100.0 * threshold)
-        ))
+        print(
+            f"{utils.nice_big_num_str(np.sum(contributing))} of the {utils.nice_big_num_str(N_intersecting)} N_intersecting particles needed "
+            + f"for a line with >= {100.0 * threshold:.1f}% of the EW"
+        )
 
     return contributing
 
@@ -576,13 +572,13 @@ def mock_absorption_spectrum_of(s, los, line, vel_extent, **kwargs):
         elif not isinstance(line, dict):
             raise ValueError(
                 "`line` needs to be a string or a dictionary, " +
-                "not %s!" % type(line)
+                f"not {type(line)}!"
             )
     except KeyError:
         raise KeyError(
-            "unkown line '%s' -- " % line
+            f"unkown line '{line}' -- "
             + "see `analysis.absorption_spectra.lines.keys()`"
-        )
+        ) from None
     if len(los) == 2:
         return mock_absorption_spectrum(
             s,
@@ -785,7 +781,7 @@ def mock_absorption_spectrum(
         if isinstance(v_turb, str):
             try:
                 v_turb = UnitScalar(v_turb)
-            except:
+            except UnitError:  # not a quantity but a block name
                 v_turb = s.gas.get(v_turb)
         v_turb = UnitQty(v_turb, "km/s", dtype=np.float64)
         if v_turb.shape == tuple():
@@ -835,11 +831,10 @@ def mock_absorption_spectrum(
         print(("  => Gamma =", Gamma))
         if v_turb is not None:
             v_perc = np.percentile(v_turb, [10, 90])
-            print((
-                "  and a turbulent motion per particle of v_turb ~(%.1f - %.1f) %s"
-                % (v_perc[0], v_perc[-1], v_turb.units)
-            ))
-        print(('  using kernel "%s"' % kernel))
+            print(
+                f"  and a turbulent motion per particle of v_turb ~({v_perc[0]:.1f} - {v_perc[-1]:.1f}) {v_turb.units}"
+            )
+        print(f'  using kernel "{kernel}"')
 
     v_edges = UnitArr(
         np.linspace(float(vel_extent[0]), float(vel_extent[1]), Nbins + 1),
@@ -922,10 +917,9 @@ def mock_absorption_spectrum(
 
             if environment.verbose >= environment.VERBOSE_NORMAL:
                 print(("  using an spatial extent of:", spatial_extent))
-                print((
-                    "  ... with %d bins of size %sx%s^2" % (
-                        N, col_width, spatial_res)
-                ))
+                print(
+                    f"  ... with {int(N)} bins of size {col_width}x{spatial_res}^2"
+                )
 
             from ..binning import SPH_to_3Dgrid
 
@@ -991,7 +985,7 @@ def mock_absorption_spectrum(
 
             if environment.verbose >= environment.VERBOSE_NORMAL:
                 print(("  using an spatial extent of:", spatial_extent))
-                print(("  ... with %d bins of length %s" % (N, spatial_res)))
+                print(f"  ... with {int(N)} bins of length {spatial_res}")
 
             from ..binning import SPH_3D_to_line
 
@@ -1035,7 +1029,7 @@ def mock_absorption_spectrum(
                 spatial_extent.units,
             )
         else:
-            raise ValueError("Unkown method '%s'!" % method)
+            raise ValueError(f"Unkown method '{method}'!")
 
         n.convert_to(l_units**-2, subs=s)
         pos = None  # no use of positions in the C function
@@ -1195,7 +1189,7 @@ def mock_absorption_spectrum(
             print(("  EW =", EW_l))
             print(("  v0 =", v_mean))
             print(("  l0 =", l_mean))
-        except:
+        except (ZeroDivisionError, ValueError):
             pass
 
     if return_los_phys:
@@ -1392,7 +1386,7 @@ def mock_absorption_spectra_multilos(
         if isinstance(v_turb, str):
             try:
                 v_turb = UnitScalar(v_turb)
-            except:
+            except UnitError:  # not a quantity but a block name
                 v_turb = s.gas.get(v_turb)
         v_turb = UnitQty(v_turb, "km/s", dtype=np.float64)
         if v_turb.shape == tuple():
@@ -1442,11 +1436,10 @@ def mock_absorption_spectra_multilos(
         print(("  => Gamma =", Gamma))
         if v_turb is not None:
             v_perc = np.percentile(v_turb, [10, 90])
-            print((
-                "  and a turbulent motion per particle of v_turb ~(%.1f - %.1f) %s"
-                % (v_perc[0], v_perc[-1], v_turb.units)
-            ))
-        print(('  using kernel "%s"' % kernel))
+            print(
+                f"  and a turbulent motion per particle of v_turb ~({v_perc[0]:.1f} - {v_perc[-1]:.1f}) {v_turb.units}"
+            )
+        print(f'  using kernel "{kernel}"')
 
     v_edges = UnitArr(
         np.linspace(float(vel_extent[0]), float(vel_extent[1]), Nbins + 1),
@@ -1529,10 +1522,9 @@ def mock_absorption_spectra_multilos(
 
             if environment.verbose >= environment.VERBOSE_NORMAL:
                 print(("  using an spatial extent of:", spatial_extent))
-                print((
-                    "  ... with %d bins of size %sx%s^2" % (
-                        N, col_width, spatial_res)
-                ))
+                print(
+                    f"  ... with {int(N)} bins of size {col_width}x{spatial_res}^2"
+                )
 
             from ..binning import SPH_to_3Dgrid
 
@@ -1598,7 +1590,7 @@ def mock_absorption_spectra_multilos(
 
             if environment.verbose >= environment.VERBOSE_NORMAL:
                 print(("  using an spatial extent of:", spatial_extent))
-                print(("  ... with %d bins of length %s" % (N, spatial_res)))
+                print(f"  ... with {int(N)} bins of length {spatial_res}")
 
             from ..binning import SPH_3D_to_line
 
@@ -1641,7 +1633,7 @@ def mock_absorption_spectra_multilos(
                 spatial_extent.units,
             )
         else:
-            raise ValueError("Unkown method '%s'!" % method)
+            raise ValueError(f"Unkown method '{method}'!")
 
         n.convert_to(l_units**-2, subs=s)
         pos = None  # no use of positions in the C function
@@ -1820,7 +1812,7 @@ def mock_absorption_spectra_multilos(
             print(("  EW =", EW_l))
             print(("  v0 =", v_mean))
             print(("  l0 =", l_mean))
-        except:
+        except (ZeroDivisionError, ValueError):
             pass
 
     if return_los_phys:
@@ -1862,7 +1854,7 @@ def EW(taus, edges):
             + "the optical depths!"
         )
     if edges.shape == tuple():
-        EW = edges * np.sum((1.0 - np.exp(-np.asarray(taus))))
+        EW = edges * np.sum(1.0 - np.exp(-np.asarray(taus)))
     else:
         EW = np.sum((1.0 - np.exp(-np.asarray(taus)))
                     * (edges[1:] - edges[:-1]))
@@ -1962,23 +1954,20 @@ def fit_continuum(l, flux, noise, order=0, sigma_lim=2.0, tol=1.0e-4, max_iter=1
         diff = abs((med_contin - med_old) / med_old)
         med_old = med_contin
         if n_iter > max_iter:
-            print((
-                "warning: continuum fitting failed after %d iterations: diff=%g > tol=%g"
-                % (n_iter, diff, tol)
-            ))
+            print(
+                f"warning: continuum fitting failed after {int(n_iter)} iterations: diff={diff:g} > tol={tol:g}"
+            )
             break
         if len(l_unabs) < 0.1 * len(l):
-            print((
-                "warning: continuum fitting failed, too few pixels left: only %d of %d"
-                % (len(l_unabs), len(l))
-            ))
+            print(
+                f"warning: continuum fitting failed, too few pixels left: only {len(l_unabs)} of {len(l)}"
+            )
             break
         n_iter += 1
     contin = np.polyval(p, l)
-    print((
-        "Continuum fit done: Median (using %d/%d pixels, %d iterations) is %g"
-        % (len(l_unabs), len(l), n_iter, med_contin)
-    ))
+    print(
+        f"Continuum fit done: Median (using {len(l_unabs)}/{len(l)} pixels, {int(n_iter)} iterations) is {med_contin:g}"
+    )
     if environment.verbose >= environment.VERBOSE_NORMAL:
         print(("contin=", contin))
     return contin  # when converged, evaluate final polynomial to get full continuum
@@ -2023,8 +2012,7 @@ def apply_LSF(l, flux, noise, grating="COS_G130M"):
     # convolve flux and noise
     flux_conv = convolve(flux, lsf_interp, boundary="wrap")
     noise_conv = convolve(noise, lsf_interp, boundary="wrap")
-    print((
-        "Applied LSF at <lambda>=%1g: %s, channel %s" % (
-            np.mean(l), grating, channel)
-    ))  # ,np.mean(flux_conv)-np.mean(flux)))
+    print(
+        f"Applied LSF at <lambda>={np.mean(l):1g}: {grating}, channel {channel}"
+    )  # ,np.mean(flux_conv)-np.mean(flux)))
     return flux_conv, noise_conv

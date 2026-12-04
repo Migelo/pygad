@@ -81,7 +81,7 @@ def show_FoF_groups(s, groups, colors='rand', plot_center=True, plot_parts=False
         if plot_center:
             try:
                 center = getattr(group, plot_center)
-            except:
+            except (AttributeError, TypeError):  # e.g. plot_center=True
                 center = group.com
             c = mpl.colors.rgb_to_hsv(color)
             c = mpl.colors.hsv_to_rgb([c[0], c[1]*0.6, c[2]*0.8])

@@ -42,7 +42,7 @@ def git_descr(path=os.curdir, dirty='dirty', PEP440=False):
                         PEP 0440 compliant version.
     """
     if not os.path.exists(os.path.expanduser(path)):
-        raise IOError('The path "%s" does not exist!' % path)
+        raise OSError(f'The path "{path}" does not exist!')
     if not os.path.isdir(path):
         path = os.path.dirname(path)
     import subprocess
@@ -65,7 +65,7 @@ def git_descr(path=os.curdir, dirty='dirty', PEP440=False):
                                'tag.')
         vtag = match.group('vtag')
         rev = match.group('rev')
-        if re.match('-\d+-', rev):
+        if re.match(r'-\d+-', rev):
             i = rev.replace('-','x',1).find('-')
             rev = rev[:i] + '+' + rev[i+1:]
         descr = vtag + rev.replace('-', '.')
@@ -98,13 +98,13 @@ PLOT_figx = 11
 PLOT_figy = 9
 PLOT_fontsize = 18
 
-class _h5py_dummy(object):
+class _h5py_dummy:
     '''
     Class holding some stuff to make pygad work even if there is no h5py
     module that can be loaded, but only this class to be returned by
     secure_get_h5py.
     '''
-    class File(object):
+    class File:
         '''No object is of type h5py.File...'''
         def __init__(self, *args, **kwargs):
             pass
@@ -131,7 +131,7 @@ def secure_get_h5py():
         import h5py
         _can_use_h5py = True
         return h5py
-    except:
+    except ImportError:
         if not secure_get_h5py._called:
             print('WARNING: Could not import h5py -- format 3 ' + \
                                  'Gadget files are, hence, not supported.', file=sys.stderr)

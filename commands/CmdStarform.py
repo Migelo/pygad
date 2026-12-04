@@ -15,8 +15,8 @@ def split_cols(col_names):
     return col_list
 
 def write_header(fstarform):
-    print('%-12s \t %-11s \t %-18s \t %-10s \t %-11s' % (
-        'ID', 'a_form', 'r [kpc]', 'r/R200(a)', 'Z'), file=fstarform)
+    print(f"{'ID':<12} \t {'a_form':<11} \t {'r [kpc]':<18} \t {'r/R200(a)':<10} \t {'Z':<11}",
+          file=fstarform)
 
 def write_star_form(snapfile, last_snap, last_R200, fstarform):
     '''Store the star formation information.'''
@@ -33,7 +33,7 @@ def write_star_form(snapfile, last_snap, last_R200, fstarform):
                       (stars['form_time'] <= last_snap.snapshot.scale_factor)]
 
     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-        print('  %d new star particles born' % len(new_stars))
+        print(f'  {len(new_stars)} new star particles born')
 
     last_R200_f = float(last_R200)
     this_R200_f = float(snap_cache.gx_properties['R200'])
@@ -49,12 +49,12 @@ def write_star_form(snapfile, last_snap, last_R200, fstarform):
     r_in_kpc = new_stars['r'].in_units_of('kpc',subs=last_snap.snapshot).view(np.ndarray)
     Z = new_stars['metallicity'].view(np.ndarray)
     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-        print('  write their properties to "%s"...' % star_form_filename)
+        print(f'  write their properties to "{star_form_filename}"...')
         sys.stdout.flush()
     print("number of new stars ", len(new_stars))
     for i in range(len(new_stars)):
-        print('%-12d \t %-11.9f \t %-18.5g \t %-10.5g \t %-11.9f' % (
-                    IDs[i], a[i], r_in_kpc[i], r_in_R200[i], Z[i]), file=fstarform)
+        print(f'{int(IDs[i]):<12d} \t {a[i]:<11.9f} \t {r_in_kpc[i]:<18.5g} \t '
+              f'{r_in_R200[i]:<10.5g} \t {Z[i]:<11.9f}', file=fstarform)
     return
 
 

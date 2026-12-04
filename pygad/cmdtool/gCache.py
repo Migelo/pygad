@@ -72,7 +72,7 @@ parser.add_argument('--start', '-s',
                     default=None,
                     help='The number of the snapshot to start with (the ' +
                          'latest one). If there is a file called ' +
-                         '"%s" in the destination directory,' % RESTART_FILENAME_postfix +
+                         f'"{RESTART_FILENAME_postfix}" in the destination directory,' +
                          'restart the last run and ignore the start parameter. ' +
                          'By default it is looked for the highest consecutive ' +
                          'number in the snapshot filename pattern for which a ' +
@@ -198,21 +198,21 @@ def find_last_snapshot(args, dirname):
         snap_fname = fname % nums
         filelist = glob.glob(snap_fname)
         if len(filelist) > 1:
-            print('ERROR: pattern "%s" invalid ' % args.name_pattern,
+            print(f'ERROR: pattern "{args.name_pattern}" invalid ',
                   'identifies more than one snapshot!', file=sys.stderr)
             sys.exit(1)
         if len(filelist) == 0:
         #if not os.path.exists(snap_fname):
             if num == args.end:
                 snap_fname = os.path.basename(snap_fname)
-                print('ERROR: first snapshot "%s"' % snap_fname,
+                print(f'ERROR: first snapshot "{snap_fname}"',
                                      'does not exist!', file=sys.stderr)
                 sys.exit(1)
             return num-1
 
     print('ERROR: did not find last snapshot number in',
-                         '[%d,%d] with pattern "%s"!' % (args.end, i_max-1,
-                                 os.path.basename(args.name_pattern)), file=sys.stderr)
+          f'[{int(args.end)},{int(i_max - 1)}] with pattern '
+          f'"{os.path.basename(args.name_pattern)}"!', file=sys.stderr)
     sys.exit(1)
 
 
@@ -226,26 +226,24 @@ def find_first_snapshot(args, dirname):
         snap_fname = fname % nums
         filelist = glob.glob(snap_fname)
         if len(filelist) > 1:
-            print('ERROR: pattern "%s" invalid ' % args.name_pattern,
+            print(f'ERROR: pattern "{args.name_pattern}" invalid ',
                   'identifies more than one snapshot!', file=sys.stderr)
             sys.exit(1)
         if len(filelist) == 0:
         #if not os.path.exists(snap_fname):
             if num == i_max:
                 snap_fname = os.path.basename(snap_fname)
-                print('ERROR: first snapshot "%s"' % snap_fname,
+                print(f'ERROR: first snapshot "{snap_fname}"',
                                      'does not exist!', file=sys.stderr)
                 sys.exit(1)
         else:
             return num
     if args.end is None:
         print('ERROR: did not find first snapshot number in',
-              '[%d,%d] with pattern "%s"!' % (0, i_max,
-                                              args.name_pattern), file=sys.stderr)
+              f'[0,{int(i_max)}] with pattern "{args.name_pattern}"!', file=sys.stderr)
     else:
         print('ERROR: did not find first snapshot number in',
-                         '[%d,%d] with pattern "%s"!' % (args.end, i_max,
-                                 args.name_pattern), file=sys.stderr)
+                         f'[{int(args.end)},{int(i_max)}] with pattern "{args.name_pattern}"!', file=sys.stderr)
     sys.exit(1)
 
 
@@ -257,7 +255,7 @@ def load_command(script_file):
     if len(script_file) > 3 and script_file[:-3].lower() != '.py':
         filename = filename + '.py'
     try:
-        with open(filename, 'r') as myfile:
+        with open(filename) as myfile:
             command_str = ''
             ignore = True
             intent = ''
@@ -389,8 +387,8 @@ if __name__ == '__main__' or __name__ == 'pygad.cmdtool.gCache': # imported by c
             os.remove(RESTART_FILENAME)
         if os.path.exists(RESTART_FILENAME):
             if args.verbose:
-                print('reading restart file "%s"...' % RESTART_FILENAME)
-                print('WARNING: ignoring --start=%s!' % args.start)
+                print(f'reading restart file "{RESTART_FILENAME}"...')
+                print(f'WARNING: ignoring --start={args.start}!')
                 sys.stdout.flush()
             with open(RESTART_FILENAME, 'rb') as f:
                 old_args, snap_num = pickle.load(f)
@@ -458,7 +456,7 @@ if __name__ == '__main__' or __name__ == 'pygad.cmdtool.gCache': # imported by c
 
         # prepare trace folder after checking that input files are found
         if not os.path.exists(snap_restart_destination):
-            if args.verbose: print('create profile folder: "%s"' % snap_restart_destination)
+            if args.verbose: print(f'create profile folder: "{snap_restart_destination}"')
             os.makedirs(snap_restart_destination)
         # if os.listdir(snap_restart_destination):
         #     print('WARNING: profile is not empty!', file=sys.stderr)
@@ -505,14 +503,14 @@ if __name__ == '__main__' or __name__ == 'pygad.cmdtool.gCache': # imported by c
             snap_fname = get_snap_fname(snap_dir, args.name_pattern, snap_num)
             filelist = glob.glob(snap_fname)
             if len(filelist) != 1:
-                print('ERROR: pattern "%s" invalid ' % args.name_pattern,
+                print(f'ERROR: pattern "{args.name_pattern}" invalid ',
                       'identifies more than one snapshot!', file=sys.stderr)
                 sys.exit(1)
             else:
                 snap_fname = filelist[0]
             if args.verbose:
                 print('====================================================')
-                print('process snapshot #%03d' % snap_num)
+                print(f'process snapshot #{int(snap_num):03}')
                 print('process snapshot ', snap_fname, 'profile =', args.profile)
                 sys.stdout.flush()
 
@@ -574,21 +572,21 @@ if __name__ == '__main__' or __name__ == 'pygad.cmdtool.gCache': # imported by c
                 last_snap = snap_cache
 
                 if args.verbose:
-                    print('writing restart file "%s"...' % RESTART_FILENAME)
+                    print(f'writing restart file "{RESTART_FILENAME}"...')
                     sys.stdout.flush()
                 with open(RESTART_FILENAME, 'wb') as f:
                     pickle.dump((vars(args),snap_num), f)
 
                 if args.verbose:
-                    print('all done with snapshot #%03d in ' % snap_num + \
-                          '%f sec' % (time.time() - start_time))
+                    print(f'all done with snapshot #{int(snap_num):03} in ' + \
+                          f'{time.time() - start_time:f} sec')
                     start_time = time.time()
                     sys.stdout.flush()
 
                 if time.time()-t_start > pg.UnitScalar(args.tlimit, 's'):
                     if args.verbose:
                         print()
-                        print('time limit (%s) exceeded -- stop!' % args.tlimit)
+                        print(f'time limit ({args.tlimit}) exceeded -- stop!')
                     break
 
         print('*** close')

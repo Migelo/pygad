@@ -20,7 +20,7 @@ def _write_hdf5_snapshot(path, part_types):
     """Create a minimal HDF5 snapshot with one small block per PartTypeN."""
     with h5py.File(str(path), 'w') as f:
         for pt in part_types:
-            grp = f.create_group('PartType%d' % pt)
+            grp = f.create_group(f'PartType{int(pt)}')
             grp.create_dataset('Coordinates',
                                data=np.zeros((2, 3), dtype=np.float64))
 

@@ -32,8 +32,8 @@ def test_family_setter_does_not_execute_code(tmp_path):
     # SECURITY EXHIBIT: with the old eval(), the string below evaluates as
     # ``gx.gas, __import__('pathlib').Path(<canary>).touch()`` -- a tuple
     # expression whose second element runs the injected payload.
-    canary = tmp_path / ("pygad_pwned_%d" % os.getpid())
-    payload = "gas, __import__('pathlib').Path(r'%s').touch()" % canary
+    canary = tmp_path / (f"pygad_pwned_{int(os.getpid())}")
+    payload = f"gas, __import__('pathlib').Path(r'{canary}').touch()"
     try:
         cache.family = payload
     except ValueError:

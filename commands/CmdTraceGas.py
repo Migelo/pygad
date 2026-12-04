@@ -59,7 +59,7 @@ def prepare_snap(snap_cache, cmd_par, cmd_par1):
         print('restrict to region...')
     if cmd_par == 'disc':
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("  ... the disc (jz/jc>%.2f," % cmd_par1, end=' ')
+            print(f"  ... the disc (jz/jc>{cmd_par1:.2f},", end=' ')
             print("rmax=0.15*R200, zmax='5 kpc')")
             print("  ... where jc is the angular momentum of a particle with", end=' ')
             print("the same energy, but on a perfectly circular orbit; only", end=' ')
@@ -69,7 +69,7 @@ def prepare_snap(snap_cache, cmd_par, cmd_par1):
                                       rmax=0.15*R200, zmax='5 kpc') ]
     elif cmd_par == 'ball':
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print("  ... all within %g%% of R200" % (100.*cmd_par1))
+            print(f"  ... all within {100.0 * cmd_par1:g}% of R200")
         R200, M200 = pg.analysis.virial_info(snap)
         region = snap[ pg.BallMask(cmd_par1*R200) ]
     elif cmd_par == 'disc-Uebler':
@@ -89,7 +89,7 @@ def prepare_snap(snap_cache, cmd_par, cmd_par1):
                        (snap['r'] < rmax) & (snap['z'] < zmax) ]
         del jc, jz_jc
     else:
-        raise RuntimeError('Unkown region mode "%s"!' % cmd_par)
+        raise RuntimeError(f'Unkown region mode "{cmd_par}"!')
 
     return snap, region
 
@@ -156,7 +156,7 @@ def start_trace_new( region, region_IDs ):
     if len(set(new['ID'])) - len(set(new_IDs)) != 0:
         print("FEHLER start_trace_new Mask ", len(set(new['ID'])), len(set(new_IDs)) )
     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-        print('new gas particles to trace:             %-10d' % len(new))
+        print(f'new gas particles to trace:             {len(new):<10}')
     add_state_info( new, new=True, info="n" )
     return
 
@@ -167,7 +167,7 @@ def stop_trace_stars( stars ):
     traced_IDs.difference_update( new_star_IDs )
     new_stars = snap.stars[ pg.IDMask(new_star_IDs) ]
     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-        print('traced gas particles that formed stars: %-10d' % len(new_stars))
+        print(f'traced gas particles that formed stars: {len(new_stars):<10}')
     add_state_info( new_stars, temp=False, info="s"  )
     return
 
@@ -177,7 +177,7 @@ def deactivate_reentering( region, region_IDs ):
     out_IDs.difference_update( reenter_IDs )
     reenter = region[ pg.IDMask(reenter_IDs) ]
     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-        print('gas particles re-entered the region:    %-10d' % len(reenter))
+        print(f'gas particles re-entered the region:    {len(reenter):<10}')
     add_state_info( reenter , info="r")
     return
 
@@ -187,7 +187,7 @@ def activate_leaving( snap, region_IDs ):
     out_IDs.update( leaving_IDs )
     leaving = snap.gas[ pg.IDMask(leaving_IDs) ]
     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-        print('gas particles leaving the region:       %-10d' % len(leaving))
+        print(f'gas particles leaving the region:       {len(leaving):<10}')
     add_state_info( leaving, vel=True, info="l" )
     missing_IDs = leaving_IDs - set(leaving['ID'])
     add_state_missing(missing_IDs, leaving)
@@ -217,7 +217,7 @@ def activate_leaving( snap, region_IDs ):
 def update_activated( snap ):
     active = snap.gas[ pg.IDMask(out_IDs) ]
     if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-        print('update traced particles outside:        %-10d' % len(out_IDs))
+        print(f'update traced particles outside:        {len(out_IDs):<10}')
 
     dtypel = [('ID', 'uint64'), ('a1', 'float64'), ('r', 'float64'),
               ('a2', 'float64'), ('pos', 'float64')]
@@ -346,7 +346,7 @@ elif cmd_par == 'disc-Uebler':
 elif cmd_par == 'gx':
     pass # region of galaxy as set by SnapshotCache
 else:
-    raise RuntimeError('Unkown region mode "%s"!' % cmd_par)
+    raise RuntimeError(f'Unkown region mode "{cmd_par}"!')
 
 # Suspend importing to here, after parsing the arguments to be quick,
 # if only the help has to be displayed or there already occurs and
@@ -369,7 +369,7 @@ print("command CmdTraceGas - process", snap_num)
 start_loop = time.time()
 if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
     print('====================================================')
-    print('read snapshot and trace file #%03d...' % snap_num)
+    print(f'read snapshot and trace file #{int(snap_num):03}...')
     sys.stdout.flush()
 if cmd_par == 'gx':
     snAllIDs = snap_cache.snapshot['ID']
@@ -403,27 +403,26 @@ if region is not None:  # central galaxy
             print('continue')
     else:
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print(r'region has a stellar mass of %.2g %s (%d particles)' % (
-                region.stars['mass'].sum(), region.stars['mass'].units,
-                len(region.stars)))
-            print(r'   ... and a gas mass of %.2g %s (%d particles)' % (
-                region.gas['mass'].sum(), region.gas['mass'].units, len(region.gas)))
+            print(f"region has a stellar mass of {region.stars['mass'].sum():.2g} "
+                  f"{region.stars['mass'].units} ({len(region.stars)} particles)")
+            print(f"   ... and a gas mass of {region.gas['mass'].sum():.2g} "
+                  f"{region.gas['mass'].units} ({len(region.gas)} particles)")
             sys.stdout.flush()
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print('currently tracing %d particles...' % len(traced_IDs))
+            print(f'currently tracing {len(traced_IDs)} particles...')
 
         start_trace_new(region, region_IDs)
         stop_trace_stars(snap.stars)
 
         if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-            print('... now tracing %d particles' % len(traced_IDs))
+            print(f'... now tracing {len(traced_IDs)} particles')
 
         deactivate_reentering(region, region_IDs)
         activate_leaving(snap, region_IDs)
         #update_activated(snap)
 
 if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-    print('done in %.3gs' % (time.time() - start_loop))
+    print(f'done in {time.time() - start_loop:.3g}s')
 
 snap_cache.gx_properties.append('gashistoryfile', cmd_par2)
 

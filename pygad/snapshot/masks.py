@@ -108,7 +108,7 @@ from .. import gadget
 from ..units import *
 
 
-class SnapMask(object):
+class SnapMask:
     '''The base class for more complicated masks.'''
 
     def __init__(self, inverse=False):
@@ -174,7 +174,7 @@ class BallMask(SnapMask):
     '''
 
     def __init__(self, R, center=None, sph_overlap=False, periodic_snap=True):
-        super(BallMask, self).__init__()
+        super().__init__()
         self.R = R
         self.center = center
         self.sph_overlap = sph_overlap
@@ -208,8 +208,8 @@ class BallMask(SnapMask):
         s = '~' if self._inverse else ''
         s += 'Ball('
         if not np.all(self._center == 0):
-            s += 'center=%s,' % self._center
-        s += 'r=%s' % self._R
+            s += f'center={self._center},'
+        s += f'r={self._R}'
         if not self.sph_overlap:
             s += ',strict'
         return s + ')'
@@ -255,7 +255,7 @@ class BoxMask(SnapMask):
     '''
 
     def __init__(self, extent, center=None, sph_overlap=False):
-        super(BoxMask, self).__init__()
+        super().__init__()
         # might be needed for calculation of self.center in setting self.extent:
         self._extent = UnitArr([[-1, 1]] * 3)
         self.extent = extent
@@ -283,7 +283,7 @@ class BoxMask(SnapMask):
             extent[:, 1] = center + L / 2.0
         if extent.shape != (3, 2):
             raise ValueError('Extent has to ba a scalar or an array of shape ' +
-                             '(3,) or (3,2), but got shape %s!' % (extent.shape,))
+                             f'(3,) or (3,2), but got shape {extent.shape}!')
         self._extent = extent
 
     @property
@@ -304,7 +304,7 @@ class BoxMask(SnapMask):
         for i in range(3):
             s += '[%.4g,%.4g]%s' % (tuple(self._extent[i]) +
                                     ('' if i == 2 else ',',))
-        s += '] %s' % self._extent.units
+        s += f'] {self._extent.units}'
         if not self.sph_overlap:
             s += ',strict'
         return s + ')'
@@ -353,7 +353,7 @@ class DiscMask(SnapMask):
     '''
 
     def __init__(self, jzjc_min=0.85, rmax='50 kpc', zmax='5 kpc'):
-        super(DiscMask, self).__init__()
+        super().__init__()
         self.jzjc_min = jzjc_min
         self.rmax = rmax
         self.zmax = zmax
@@ -387,11 +387,11 @@ class DiscMask(SnapMask):
 
     def __str__(self):
         s = '~' if self._inverse else ''
-        s += 'Disc(jzjc<%.2f' % self.jzjc_min
+        s += f'Disc(jzjc<{self.jzjc_min:.2f}'
         if self._rmax is not None:
-            s += ',rcyl<%s' % self._rmax
+            s += f',rcyl<{self._rmax}'
         if self._zmax is not None:
-            s += ',z<%s' % self._zmax
+            s += f',z<{self._zmax}'
         return s + ')'
 
     def _get_mask_for(self, s):
@@ -418,7 +418,7 @@ class IDMask(SnapMask):
     '''
 
     def __init__(self, IDs):
-        super(IDMask, self).__init__()
+        super().__init__()
         if isinstance(IDs, set):
             IDlist = list(IDs)
             if len(IDs) == 0:
@@ -442,7 +442,7 @@ class IDMask(SnapMask):
         IDs = self._IDs
         if IDs.dtype != s['ID'].dtype:
             raise RuntimeError("You cannot mask with IDs of different type "
-                               "(%s) than those of the snapshot (%s)!" % (
+                               "({}) than those of the snapshot ({})!".format(
                                    IDs.dtype, s['ID'].dtype))
         return np.isin(s['ID'], IDs)
 
@@ -460,7 +460,7 @@ class ExprMask(SnapMask):
     '''
 
     def __init__(self, expr):
-        super(ExprMask, self).__init__()
+        super().__init__()
         self.expr = expr
 
     @property
@@ -480,7 +480,7 @@ class ExprMask(SnapMask):
 
     def __str__(self):
         s = '~' if self._inverse else ''
-        s += 'ExprMask("%s")' % self._expr
+        s += f'ExprMask("{self._expr}")'
         return s
 
     def _get_mask_for(self, s):
@@ -501,12 +501,12 @@ class CompoundMask(SnapMask):
     '''
 
     def __init__(self, m1, op, m2):
-        super(CompoundMask, self).__init__()
+        super().__init__()
         for m in (m1, m2):
             if not isinstance(m, SnapMask):
-                raise ValueError('"%s" is not a SnapMask!' % m)
+                raise ValueError(f'"{m}" is not a SnapMask!')
         if op not in (operator.and_, operator.or_, operator.xor):
-            raise ValueError('Operator "%s" is not supported' % op)
+            raise ValueError(f'Operator "{op}" is not supported')
 
         self._masks = [m1, m2]
         self._op = op
@@ -522,7 +522,7 @@ class CompoundMask(SnapMask):
 
     def __str__(self):
         s = '~' if self._inverse else ''
-        s += 'CompoundMask(%s %s %s)' % (
+        s += 'CompoundMask({} {} {})'.format(
             self._masks[0],
             {operator.and_: '&',
              operator.or_: '|',

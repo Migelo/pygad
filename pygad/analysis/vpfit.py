@@ -188,10 +188,8 @@ def fit_profiles(
                 best_nlines = n_lines
             if environment.verbose >= environment.VERBOSE_TACITURN:
                 print(
-                    (
-                        "Region %d: %d lines gives chisq=%g (%g) after %d iters"
-                        % (ireg, n_lines, chisq_soln, chisq_accept, soln.nit)
-                    )
+                    f"Region {int(ireg)}: {int(n_lines)} lines gives chisq={chisq_soln:g} "
+                    f"({chisq_accept:g}) after {int(soln.nit)} iters"
                 )
             """
             if params[n_lines*3-1] < l[2] or params[n_lines*3-1] > l[-2]:
@@ -209,10 +207,8 @@ def fit_profiles(
         if chisq_soln > chisq_accept:  # try to go back to previous best solution
             if environment.verbose == environment.VERBOSE_TACITURN:
                 print(
-                    (
-                        "Region %d uncoverged with %d lines, chisq=%g; retrying with %d"
-                        % (ireg, n_lines, chisq_soln, best_nlines)
-                    )
+                    f"Region {int(ireg)} uncoverged with {int(n_lines)} lines, "
+                    f"chisq={chisq_soln:g}; retrying with {int(best_nlines)}"
                 )
             n_lines = best_nlines
             params = params[: 3 * n_lines]
@@ -230,10 +226,7 @@ def fit_profiles(
             if chisq_soln > chisq_accept:
                 if environment.verbose >= environment.VERBOSE_TACITURN:
                     print(
-                        (
-                            "WARNING: region %d has large chisq=%g; check fit"
-                            % (ireg, chisq_soln)
-                        )
+                        f"WARNING: region {int(ireg)} has large chisq={chisq_soln:g}; check fit"
                     )
 
         params += 0.02 * (
@@ -251,16 +244,8 @@ def fit_profiles(
         # append lines in this region onto line list
         if environment.verbose >= environment.VERBOSE_TACITURN:
             print(
-                (
-                    "region %d (%g-%g): chisq= %g with %d lines"
-                    % (
-                        ireg,
-                        regions_l[ireg, 0],
-                        regions_l[ireg, 1],
-                        chisq_soln,
-                        int(len(params) / 3),
-                    )
-                )
+                f"region {int(ireg)} ({regions_l[ireg, 0]:g}-{regions_l[ireg, 1]:g}): "
+                f"chisq= {chisq_soln:g} with {int(len(params) / 3)} lines"
             )
         for ip in range(n_lines):
             line_list["region"] = np.append(line_list["region"], ireg)
@@ -448,7 +433,7 @@ def find_regions(
                 break
 
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print(("Found {} detection regions".format(len(regions_l))))
+        print(f"Found {len(regions_l)} detection regions")
     return np.array(regions_l), np.array(regions_i)
 
 
@@ -476,7 +461,7 @@ def periodic_wrap(l, flux, noise):
     flux = np.concatenate((flux[starting_pixel:], flux[0:starting_pixel]))
     noise = np.concatenate((noise[starting_pixel:], noise[0:starting_pixel]))
     if environment.verbose >= environment.VERBOSE_TACITURN:
-        print(("Periodically wrapping spectrum, starting_pixel= %d" % starting_pixel))
+        print(f"Periodically wrapping spectrum, starting_pixel= {int(starting_pixel)}")
 
     return flux, noise, starting_pixel
 
@@ -551,10 +536,7 @@ def write_spectrum(
     if os.path.isfile(spec_name) and not overwrite:
         if environment.verbose >= environment.VERBOSE_TACITURN:
             print(
-                (
-                    "WARNING: write_spectrum() failed: File %s exists, and overwrite set to False"
-                    % spec_name
-                )
+                f"WARNING: write_spectrum() failed: File {spec_name} exists, and overwrite set to False"
             )
         return
 
@@ -565,7 +547,7 @@ def write_spectrum(
             np.array(LOS_pos), -1.0
         )  # assumes if only 2 values are provided, they are (x,y), so we add -1 for z.
 
-    with h5py.File("%s.h5" % spec_name, "w") as hf:
+    with h5py.File(f"{spec_name}.h5", "w") as hf:
         lam0 = hf.create_dataset("lambda_rest", data=lambda_rest)
         lam0.attrs["ion_name"] = line  # store line name as attribute of rest wavelength
         hf.create_dataset("LOS_pos", data=np.array(LOS_pos))
@@ -603,7 +585,7 @@ def write_lines(spec_name, line_list, starting_pixel=0):
     """
     import h5py
 
-    with h5py.File("%s.h5" % spec_name, "r") as hf:
+    with h5py.File(f"{spec_name}.h5", "r") as hf:
         line = hf["lambda_rest"].attrs["ion_name"]
         waves = np.array(hf["wavelength"])
 
@@ -627,7 +609,7 @@ def write_lines(spec_name, line_list, starting_pixel=0):
     dl = line_list["dl"]
     EW = line_list["EW"]
 
-    with h5py.File("%s.h5" % spec_name, "a") as hf:
+    with h5py.File(f"{spec_name}.h5", "a") as hf:
         lines = hf.create_group("lines")
         lines.create_dataset("fit_logN", data=np.array(N))
         lines.create_dataset("fit_dlogN", data=np.array(dN))

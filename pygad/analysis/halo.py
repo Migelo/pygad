@@ -140,8 +140,8 @@ def shrinking_sphere(s, center, R, periodic=True, shrink_factor=0.93,
     if verbose >= environment.VERBOSE_NORMAL:
         print('do a shrinking sphere...')
         print('  starting values:')
-        print('    center = %s' % center0)
-        print('    R      = %s' % R)
+        print(f'    center = {center0}')
+        print(f'    R      = {R}')
         sys.stdout.flush()
 
     if not 0 < shrink_factor < 1:
@@ -291,12 +291,11 @@ def find_FoF_groups(s, l, dvmax=np.inf, min_N=100, sort=True, periodic_boundary=
     min_N = int(min_N)
 
     if verbose >= environment.VERBOSE_NORMAL:
-        print('perform a FoF search on %s particles:' %
-              nice_big_num_str(len(s)))
-        print('  l      = %.2g %s' % (l, l.units))
+        print(f'perform a FoF search on {nice_big_num_str(len(s))} particles:')
+        print(f'  l      = {l:.2g} {l.units}')
         if dvmax != np.inf:
-            print('  dv_max = %.2g %s' % (dvmax, dvmax.units))
-        print('  N     >= %g' % (min_N))
+            print(f'  dv_max = {dvmax:.2g} {dvmax.units}')
+        print(f'  N     >= {min_N:g}')
         sys.stdout.flush()
 
     pos = s['pos'].astype(np.float64)
@@ -348,19 +347,19 @@ def find_FoF_groups(s, l, dvmax=np.inf, min_N=100, sort=True, periodic_boundary=
     N_FoF = len(set(FoF)) - 1
 
     if verbose >= environment.VERBOSE_NORMAL:
-        print('found %d groups' % N_FoF)
+        print(f'found {int(N_FoF)} groups')
         N_list = min(N_FoF, 3)
         if N_list:
             if N_list == 1:
                 print('the most massive one is:')
             else:
-                print('the %d most massive ones are:' % N_list)
+                print(f'the {int(N_list)} most massive ones are:')
             for i in range(N_list):
                 FoF_group = s[FoF == i]
                 com = center_of_mass(FoF_group)
                 M = FoF_group['mass'].sum()
-                print('  group %d:   %8.3g %s  @  [%.3g, %.3g, %.3g] %s' % (
-                    i, M, M.units, com[0], com[1], com[2], com.units))
+                print(f'  group {i}:   {M:8.3g} {M.units}  @  '
+                      f'[{com[0]:.3g}, {com[1]:.3g}, {com[2]:.3g}] {com.units}')
         sys.stdout.flush()
 
     return FoF, N_FoF
@@ -388,7 +387,7 @@ def Rockstar_particle_field_names():
     return [name for name, t in _ROCKSTAR_PART_DTYPES]
 
 
-class RockstarHeader(object):
+class RockstarHeader:
     def __init__(self, txt):
         self._txt = txt
 
@@ -405,9 +404,9 @@ class RockstarHeader(object):
                     try:
                         try:
                             name, value = value.split(' in ')
-                        except:
+                        except ValueError:
                             name, value = value.split(' are ')
-                    except:
+                    except ValueError:
                         continue
                 props[name.strip()] = value.strip()
         self._props = props
@@ -453,7 +452,7 @@ def read_Rockstar_file(fname):
     BEFORE_PART_TBL = '#Particle table begins here:'
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('read Rockstar file "%s"' % fname)
+        print(f'read Rockstar file "{fname}"')
     with codecs.open(fname, 'r', "utf-8") as f:
         rs_file = f.read()
 
@@ -529,7 +528,7 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
         data['header'], data['halos'], data['particles'] = read_Rockstar_file(
             fname)
         if environment.verbose >= environment.VERBOSE_NORMAL:
-            print('loaded in %.2f sec' % (time.time() - start_time))
+            print(f'loaded in {time.time() - start_time:.2f} sec')
 
     # check for consistency between Rockstar file and snapshot
     try:
@@ -538,14 +537,13 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
         h = data['header']
         if 'a' in h and abs(float(h['a']) - snap.scale_factor) > 0.01:
             raise RuntimeError("Scale factors of snapshot and Rockstar file do "
-                               "not match: %s vs. %s" % (
+                               "not match: {} vs. {}".format(
                                    h['a'], snap.scale_factor))
         cosmo = snap.cosmology
         for name, attr in [('Om', 'Omega_m'), ('Ol', 'Omega_Lambda'), ('h', 'h_0')]:
             if name in h and abs(float(h[name]) - getattr(cosmo, attr)) > 0.0001:
-                raise RuntimeError("%s of snapshot and Rockstar file " % (name, attr) +
-                                   "do not match: %s vs. %s" % (
-                                       h[name], getattr(cosmo, attr)))
+                raise RuntimeError(f"{name} of snapshot and Rockstar file " +
+                                   f"do not match: {h[name]} vs. {getattr(cosmo, attr)}")
         if 'Box size' in h:
             # it seems Rockstar supresses the information that the units are
             # comoving fot the box size
@@ -554,7 +552,7 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
                             subs={'a': 1.0, 'z': 0.0, 'h_0': cosmo.h_0})
             if abs(float(bz / snap.boxsize) - 1) > 0.01:
                 raise RuntimeError("box sizes of snapshot and Rockstar file " +
-                                   "do not match: %s vs. %s" % (bz, snap.boxsize))
+                                   f"do not match: {bz} vs. {snap.boxsize}")
     except RuntimeError as e:
         if ignore_inconsistency:
             print('WARNING:', e.message)
@@ -573,8 +571,7 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
     halos = [h for h in data['halos']
              if ((h['id'] != -1) and not (exclude and exclude(h, snap)))]
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('pre-selection from %s down to %s halos' % (
-            len(data['halos']), len(halos)))
+        print(f"pre-selection from {len(data['halos'])} down to {len(halos)} halos")
 
     # load blocks needed in order to avoid cluttering the progress bar
     if snap is not None:
@@ -629,13 +626,12 @@ def generate_Rockstar_halos(fname, snap, exclude=None, nosubs=True, data=None,
     duration = time.time() - start_time
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print('created a list of %s halos in %s' % (
-            nice_big_num_str(len(halo_classes)), sec_to_nice_str(duration)))
+        print(f'created a list of {nice_big_num_str(len(halo_classes))} halos in {sec_to_nice_str(duration)}')
 
     return halo_classes
 
 
-class Halo(object):
+class Halo:
     '''
     A class representing an halo or some group of an snapshot represented by IDs.
 
@@ -691,16 +687,15 @@ class Halo(object):
     for odens in ['vir', '200', '500']:
         prop = 'R' + odens
         __long_name_prop__[prop + '_FoF'] = \
-            '%s (Mo+ 2002): (3*M / (4*pi * %s * rho_c))**(1/3.)' % (
-                prop, '18*pi**2' if odens == 'vir' else odens)
+            f"{prop} (Mo+ 2002): (3*M / (4*pi * {'18*pi**2' if odens == 'vir' else odens} * rho_c))**(1/3.)"
         if odens == 'vir':
             continue
         for qty in ['R', 'M']:
             prop = qty + odens
             __long_name_prop__[prop + '_ssc'] = \
-                'spherical %s with `virial_info` with ssc as center' % prop
+                f'spherical {prop} with `virial_info` with ssc as center'
             __long_name_prop__[prop + '_com'] = \
-                'spherical %s with `virial_info` with com as center' % prop
+                f'spherical {prop} with `virial_info` with com as center'
         del prop, qty
     del odens
 
@@ -801,21 +796,22 @@ class Halo(object):
 
     def __getattr__(self, name):
         if name.startswith('__'):
-            return super(Halo, self).__getattr__(name)
+            return super().__getattr__(name)
         attr = self._props.get(name, None)
         if attr is not None:
             return attr
-        raise AttributeError('%s has no attribute "%s"!' % (self, name))
+        raise AttributeError(f'{self} has no attribute "{name}"!')
 
     def __repr__(self):
-        r = '<Halo @%s' % hex(id(self))
+        r = f'<Halo @{hex(id(self))}'
+        # __repr__ must not fail, whatever state the halo is in
         try:
-            r += ', N = %s' % nice_big_num_str(len(self))
-        except:
+            r += f', N = {nice_big_num_str(len(self))}'
+        except Exception:
             pass
         try:
-            r += ', M = %.2g %s' % (self.mass, self.mass.units)
-        except:
+            r += f', M = {self.mass:.2g} {self.mass.units}'
+        except Exception:
             pass
         r += '>'
         return r
@@ -919,7 +915,7 @@ class Halo(object):
             else:
                 if scheme not in ['com', 'ssc']:
                     raise ValueError(
-                        'Unknown scheme for property "%s"!' % prop)
+                        f'Unknown scheme for property "{prop}"!')
                 center = self._get(scheme, **args)
                 Rodens, Modens = virial_info(root, center=center, odens=odens)
                 val = Rodens if qty == 'R' else Modens
@@ -970,7 +966,7 @@ class Halo(object):
                 val = np.nan
 
         else:
-            raise ValueError('Unknown property "%s"!' % prop)
+            raise ValueError(f'Unknown property "{prop}"!')
 
         self._props[prop] = val
         return val
@@ -1098,7 +1094,7 @@ def generate_FoF_catalogue(s, l=None, calc='all', FoF=None, exclude=None,
             break
 
     if verbose >= environment.VERBOSE_NORMAL:
-        print('initialized %d halos.' % (len(halos)))
+        print(f'initialized {len(halos)} halos.')
         sys.stdout.flush()
 
     if ret_FoFs:

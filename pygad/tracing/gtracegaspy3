@@ -152,7 +152,7 @@ def prepare_snap(args, snap_i):
     region = {"in": None, "out": None}
     if args.region == "disc":
         if args.verbose:
-            print("  ... the disc (jz/jc>%.2f," % args.region_param, end=" ")
+            print(f"  ... the disc (jz/jc>{args.region_param:.2f},", end=" ")
             print("rmax=0.15*R200, zmax='5 kpc')")
             print("  ... where jc is the angular momentum of a particle with", end=" ")
             print("the same energy, but on a perfectly circular orbit; only", end=" ")
@@ -164,13 +164,13 @@ def prepare_snap(args, snap_i):
         region["out"] = region["in"]
     elif args.region == "ball":
         if args.verbose:
-            print("  ... all within %g%% of R200" % (100.0 * args.region_param))
+            print(f"  ... all within {100.0 * args.region_param:g}% of R200")
         R200, M200 = pygad.analysis.virial_info(snap)
         region["in"] = snap.gas[pygad.BallMask(args.region_param * R200)]
         region["out"] = region["in"]
     elif args.region == "halo":
         if args.verbose:
-            print("  ... all within %g%% of R200" % (100.0 * args.region_param))
+            print(f"  ... all within {100.0 * args.region_param:g}% of R200")
         R200, M200 = pygad.analysis.virial_info(snap)
         region["in"] = snap.gas[pygad.BallMask(args.region_param * R200)]
         region["out"] = region["in"]
@@ -201,11 +201,11 @@ def prepare_snap(args, snap_i):
         Tcrit = args.region_param[1]
         rhocrit = args.region_param[2]
         if args.verbose:
-            print("  ... ISM, which is all within %g%% of R200" % (100.0 * R200_frac))
-            print("      and T < {} and rho > {}".format(Tcrit, rhocrit))
+            print(f"  ... ISM, which is all within {100.0 * R200_frac:g}% of R200")
+            print(f"      and T < {Tcrit} and rho > {rhocrit}")
         region["in"] = snap.gas[
             pygad.BallMask(R200_frac * R200)
-            & pygad.ExprMask('(temp < "{}") & (rho > "{}")'.format(Tcrit, rhocrit))
+            & pygad.ExprMask(f'(temp < "{Tcrit}") & (rho > "{rhocrit}")')
         ]
         region["out"] = snap.gas[pygad.BallMask(R200_frac * R200)]
     elif args.region == "ism2":
@@ -214,17 +214,17 @@ def prepare_snap(args, snap_i):
         Tcrit = args.region_param[1]
         rhocrit = args.region_param[2]
         if args.verbose:
-            print("  ... ISM2, which is all within %g%% of R200" % (100.0 * R200_frac))
-            print("      and T < {} and rho > {}".format(Tcrit, rhocrit))
+            print(f"  ... ISM2, which is all within {100.0 * R200_frac:g}% of R200")
+            print(f"      and T < {Tcrit} and rho > {rhocrit}")
         region["in"] = snap.gas[
             pygad.BallMask(R200_frac * R200)
-            & pygad.ExprMask('(temp < "{}") & (rho > "{}")'.format(Tcrit, rhocrit))
+            & pygad.ExprMask(f'(temp < "{Tcrit}") & (rho > "{rhocrit}")')
         ]
         region["out"] = region["in"]
         #region["out"] = snap.gas[pygad.ExprMask('(temp >= "%s")' % Tcrit)]
 
     else:
-        raise RuntimeError('Unknown region mode "%s"!' % args.region)
+        raise RuntimeError(f'Unknown region mode "{args.region}"!')
 
     return snap, region
 
@@ -263,7 +263,7 @@ def start_trace_new(region, region_IDs):
     traced_IDs.update(new_IDs)
     new = region.gas[pygad.IDMask(new_IDs)]
     if args.verbose:
-        print("new gas particles to trace:             %-10d" % len(new))
+        print(f"new gas particles to trace:             {len(new):<10}")
     add_state_info(new, new=True)
 
 
@@ -273,7 +273,7 @@ def stop_trace_stars(stars):
     traced_IDs.difference_update(new_star_IDs)
     new_stars = snap.stars[pygad.IDMask(new_star_IDs)]
     if args.verbose:
-        print("traced gas particles that formed stars: %-10d" % len(new_stars))
+        print(f"traced gas particles that formed stars: {len(new_stars):<10}")
     add_state_info(new_stars, temp=False)
 
 
@@ -283,7 +283,7 @@ def deactivate_reentering(region, region_IDs):
     out_IDs.difference_update(reenter_IDs)
     reenter = region[pygad.IDMask(reenter_IDs)]
     if args.verbose:
-        print("gas particles re-entered the region:    %-10d" % len(reenter))
+        print(f"gas particles re-entered the region:    {len(reenter):<10}")
     add_state_info(reenter)
 
 
@@ -293,7 +293,7 @@ def activate_leaving(snap, region_IDs):
     out_IDs.update(leaving_IDs)
     leaving = snap.gas[pygad.IDMask(leaving_IDs)]
     if args.verbose:
-        print("gas particles leaving the region:       %-10d" % len(leaving))
+        print(f"gas particles leaving the region:       {len(leaving):<10}")
     add_state_info(leaving, vel=True)
 
     data = [
@@ -313,7 +313,7 @@ def update_activated(snap):
     """Tracking of r and z cordinates for particles outside of the region"""
     active = snap.gas[pygad.IDMask(out_IDs)]
     if args.verbose:
-        print("update traced particles outside:        %-10d" % len(out_IDs))
+        print(f"update traced particles outside:        {len(out_IDs):<10}")
 
     current = [
         active["ID"],
@@ -374,7 +374,7 @@ if __name__ == "__main__":
         else:
             args.region_param = args.region_param.split(",")
     else:
-        raise RuntimeError('Unknown region mode "%s"!' % args.region)
+        raise RuntimeError(f'Unknown region mode "{args.region}"!')
 
     # Suspend importing to here, after parsing the arguments to be quick,
     # if only the help has to be displayed or there already occurs and
@@ -389,7 +389,7 @@ if __name__ == "__main__":
     if os.path.exists(args.dest) and not args.overwrite:
         print(
             "ERROR: destination path exsits "
-            + '(%s)! Consider "--overwrite".' % args.dest,
+            + f'({args.dest})! Consider "--overwrite".',
             file=sys.stderr,
         )
         sys.exit(1)
@@ -398,15 +398,15 @@ if __name__ == "__main__":
         start_loop = time.time()
         if args.verbose:
             print("====================================================")
-            print("check if snapshot #%03d exists" % snap_i)
+            print(f"check if snapshot #{int(snap_i):03} exists")
             print("looking for it at:")
             print(args.snaps)
         if not os.path.isfile(args.snaps % snap_i):
             if args.verbose:
-                print("#%03d does not exists, skipping" % snap_i)
+                print(f"#{int(snap_i):03} does not exists, skipping")
             continue
         if args.verbose:
-            print("snapshot exists, read snapshot and trace file #%03d..." % snap_i)
+            print(f"snapshot exists, read snapshot and trace file #{int(snap_i):03}...")
             sys.stdout.flush()
         snap, region = prepare_snap(args, snap_i)
         if region is None:  # no central galaxy
@@ -428,31 +428,23 @@ if __name__ == "__main__":
             #        region['in'].stars['mass'].sum(), region['in'].stars['mass'].units,
             #        len(region['in'].stars))
             print(
-                r"region['in'] has a gas mass of %.2g %s (%d particles)"
-                % (
-                    region["in"].gas["mass"].sum(),
-                    region["in"].gas["mass"].units,
-                    len(region["in"].gas),
-                )
+                f"region['in'] has a gas mass of {region['in'].gas['mass'].sum():.2g} "
+                f"{region['in'].gas['mass'].units} ({len(region['in'].gas)} particles)"
             )
             print(
-                r"region['out'] has a gas mass of %.2g %s (%d particles)"
-                % (
-                    region["out"].gas["mass"].sum(),
-                    region["out"].gas["mass"].units,
-                    len(region["out"].gas),
-                )
+                f"region['out'] has a gas mass of {region['out'].gas['mass'].sum():.2g} "
+                f"{region['out'].gas['mass'].units} ({len(region['out'].gas)} particles)"
             )
             sys.stdout.flush()
 
         if args.verbose:
-            print("currently tracing %d particles..." % len(traced_IDs))
+            print(f"currently tracing {len(traced_IDs)} particles...")
         start_trace_new(
             region["in"], region_IDs_in
         )  # Start to trace particles that are new in region
         stop_trace_stars(snap.stars)
         if args.verbose:
-            print("... now tracing %d particles" % len(traced_IDs))
+            print(f"... now tracing {len(traced_IDs)} particles")
         deactivate_reentering(
             region["in"], region_IDs_in
         )  # Get the IDs that reentered during this snapshot
@@ -460,7 +452,7 @@ if __name__ == "__main__":
         update_activated(snap)
 
         if args.verbose:
-            print("done in %.3gs" % (time.time() - start_loop))
+            print(f"done in {time.time() - start_loop:.3g}s")
 
     if args.verbose:
         print("====================================================")
@@ -477,7 +469,7 @@ if __name__ == "__main__":
         hours = t_total // 3600
         minutes = int(t_total - 3600 * hours) // 60
         seconds = t_total - 3600 * hours - 60 * minutes
-        print ("total runtime: %dh %dmin %.3gs" % (hours, minutes, seconds))
+        print (f"total runtime: {int(hours)}h {int(minutes)}min {seconds:.3g}s")
 
     sys.stdout.close()
     sys.stdout=stdoutOrigin

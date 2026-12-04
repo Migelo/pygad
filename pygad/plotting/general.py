@@ -72,7 +72,7 @@ def isolum_cmap(cmap, isolum=1.0, desat=None):
 
     if desat is not None:
         if not (0.0 <= desat <= 1.0):
-            raise ValueError('`desat` needs to be in [0,1], but is %s!' % desat)
+            raise ValueError(f'`desat` needs to be in [0,1], but is {desat}!')
         hsv = mpl.colors.rgb_to_hsv(colors[:, :3])
         hsv[:, 1] *= 1.0 - desat
         colors[:, :3] = mpl.colors.hsv_to_rgb(hsv)
@@ -80,7 +80,7 @@ def isolum_cmap(cmap, isolum=1.0, desat=None):
     # convert RGBA to perceived greyscale luminance
     # cf. http://alienryderflex.com/hsp.html
     if not (0.0 <= isolum <= 1.0):
-        raise ValueError('`isolum` needs to be in [0,1], but is %s!' % isolum)
+        raise ValueError(f'`isolum` needs to be in [0,1], but is {isolum}!')
     lum = (isolum * luminance(colors)) + (1. - isolum)
     for i in range(3):
         colors[:, i] /= lum
@@ -367,7 +367,7 @@ def scatter_map(x, y, s=None, qty=None, av=None, bins=150, extent=None,
             if units == 1 or units is None:
                 units = ''
             elif units is not count_units:
-                units = r'[$%s$]' % units.latex()
+                units = rf'[${units.latex()}$]'
             cbartitle = name + (' ' if (name != '' and units != '') else '') + units
             if (logscale and colors is None) or \
                     (clogscale and colors is not None):
@@ -376,10 +376,10 @@ def scatter_map(x, y, s=None, qty=None, av=None, bins=150, extent=None,
         cbar = add_cbar(ax, cbartitle, clim=clim, cmap=cmap, fontcolor=fontcolor,
                         fontsize=fontsize, fontoutline=outline, nticks=7)
 
-    xunits = r'[$%s$]' % x.units.latex() if getattr(x, 'units', None) else ''
-    yunits = r'[$%s$]' % y.units.latex() if getattr(y, 'units', None) else ''
-    ax.set_xlabel('%s%s' % (xname, xunits), fontsize=fontsize)
-    ax.set_ylabel('%s%s' % (yname, yunits), fontsize=fontsize)
+    xunits = rf'[${x.units.latex()}$]' if getattr(x, 'units', None) else ''
+    yunits = rf'[${y.units.latex()}$]' if getattr(y, 'units', None) else ''
+    ax.set_xlabel(f'{xname}{xunits}', fontsize=fontsize)
+    ax.set_ylabel(f'{yname}{yunits}', fontsize=fontsize)
     for tl in ax.get_xticklabels():
         tl.set_fontsize(0.8 * fontsize)
     for tl in ax.get_yticklabels():
@@ -437,10 +437,10 @@ def make_scale_indicators(ax, extent, scaleind='line', scaleunits=None,
         if scaleunits is None:
             units_txt = ''
         else:
-            units_txt = r' [$%s$]' % scaleunits.latex()
-        x_label = r'$%s$%s' % ({0: 'x', 1: 'y', 2: 'z'}[xaxis], units_txt)
+            units_txt = rf' [${scaleunits.latex()}$]'
+        x_label = r'${}${}'.format({0: 'x', 1: 'y', 2: 'z'}[xaxis], units_txt)
         ax.set_xlabel(x_label, fontsize=fontsize)
-        y_label = r'$%s$%s' % ({0: 'x', 1: 'y', 2: 'z'}[yaxis], units_txt)
+        y_label = r'${}${}'.format({0: 'x', 1: 'y', 2: 'z'}[yaxis], units_txt)
         ax.set_ylabel(y_label, fontsize=fontsize)
         for tl in ax.get_xticklabels():
             tl.set_fontsize(0.8 * fontsize)
@@ -456,10 +456,7 @@ def make_scale_indicators(ax, extent, scaleind='line', scaleunits=None,
             scale = 2.0 * order
         else:
             scale = 5.0 * order
-        scale_label = r'%g%s' % (scale,
-                                 ' $%s$' % width.units.latex()
-                                 if getattr(width, 'units', None) is not None
-                                 else '')
+        scale_label = rf"{scale:g}{(f' ${width.units.latex()}$' if getattr(width, 'units', None) is not None else '')}"
         line = np.array([[extent[0, 0] + 0.05 * extent[0].ptp(),
                           extent[0, 0] + 0.05 * extent[0].ptp() + scale],
                          [extent[1, 0] + 0.12 * extent[1].ptp(),
@@ -475,7 +472,7 @@ def make_scale_indicators(ax, extent, scaleind='line', scaleunits=None,
         ax.get_yaxis().set_visible(False)
     else:
         import warnings
-        warnings.warn('Unknown scaling indicator scaleind="%s"!' % scaleind)
+        warnings.warn(f'Unknown scaling indicator scaleind="{scaleind}"!', stacklevel=2)
 
 
 def add_cbar(ax, cbartitle, clim, cmap=None, fontcolor='black', fontsize=14,

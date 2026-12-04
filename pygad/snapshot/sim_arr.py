@@ -109,10 +109,10 @@ class SimArr(UnitArr):
         return self._dependencies
 
     def __repr__(self):
-        r = super(SimArr, self).__repr__()
+        r = super().__repr__()
         r = r.replace('UnitArr', 'SimArr').replace('\n ', '\n')
         if self.snap is not None:
-            r = r[:-1] + (', snap=%s)' % self.snap.descriptor)
+            r = r[:-1] + (f', snap={self.snap.descriptor})')
             if len(r) - r.rfind('\n') > 80:
                 right = r.find('dtype=')
                 if right == -1:

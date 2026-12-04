@@ -5,7 +5,7 @@ Doctesting is implicity done in the snapshot module.
 '''
 __all__ = ['FileReader', 'write']
 
-import os
+from pathlib import Path
 
 from .. import environment
 from ..environment import secure_get_h5py
@@ -21,7 +21,7 @@ from . import config
 from .lowlevel_file import *
 
 
-class FileReader(object):
+class FileReader:
     '''
     A handler for reading Gadget files of all formats.
 
@@ -40,21 +40,22 @@ class FileReader(object):
                             given dtype of the given family is unknown.
     '''
     def __init__(self, filename, unclear_blocks=None):
-        if not os.path.exists(os.path.expanduser(filename)):
-            raise IOError('"%s" does not exist!' % filename)
+        self._path = Path(filename).expanduser()
+        if not self._path.exists():
+            raise OSError(f'"{filename}" does not exist!')
         self._filename = filename
         if unclear_blocks is None:
             unclear_blocks = config.general['unclear_blocks']
-        if h5py.is_hdf5(self._filename):
+        if h5py.is_hdf5(self._path):
             self._format, self._endianness = 3, None
-            with h5py.File(self._filename, 'r') as gfile:
+            with h5py.File(self._path, 'r') as gfile:
                 self._header = read_header(gfile, self._format,
                                            self._endianness)
                 self._info = get_block_info(gfile, self._format,
                                             self._endianness, self._header,
                                             unclear_blocks)
         else:
-            with open(os.path.expanduser(self._filename), 'rb') as gfile:
+            with self._path.open('rb') as gfile:
                 self._format, self._endianness = \
                             get_format_and_endianness(gfile)
                 self._header = read_header(gfile, self._format,
@@ -87,7 +88,7 @@ class FileReader(object):
         '''Return a sorted list of the block informations.'''
         try:
             erg = sorted(list(self._info.values()), key=lambda e: e.start_pos)
-        except Exception:
+        except TypeError:  # some start_pos are None (not comparable)
             erg = list(self._info.values())
         return erg
 
@@ -119,7 +120,7 @@ class FileReader(object):
                 if block.ptypes[pt])
 
         if self._format == 3:
-            with h5py.File(self._filename, 'r') as gfile:
+            with h5py.File(self._path, 'r') as gfile:
                 HDF5_name = config.std_name_to_HDF5.get(name,name)
                 data = np.empty(N*block.dimension, dtype=block.dtype)
                 if block.dimension > 1:
@@ -127,12 +128,11 @@ class FileReader(object):
                 off = 0
                 for pt in range(6):
                     if block.ptypes[pt]:
-                        ds = gfile['PartType%d' % pt][HDF5_name]
+                        ds = gfile[f'PartType{int(pt)}'][HDF5_name]
                         data[off:off+ds.shape[0]] = ds[:]   # actually load data
                         off += len(ds)
         else:
-            filename = os.path.expanduser(self._filename)
-            with open(filename, 'r') as gfile:
+            with self._path.open('rb') as gfile:
                 gfile.seek(block.start_pos)
                 data = np.fromfile(gfile,
                                    dtype=self._endianness+block.type_descr,
@@ -165,8 +165,6 @@ class FileReader(object):
                 data.units = config.get_block_units(block.name,gad_units)
             except KeyError:
                 data.units = 1
-            except:
-                raise
 
         return data
 
@@ -256,8 +254,9 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
                             stored in the snapshot.
         overwrite (bool):   Allow to overwrite, if the file already exists.
     '''
-    if os.path.exists(os.path.expanduser(filename)) and not overwrite:
-        raise IOError('The file "%s" already exists. ' % filename +
+    path = Path(filename).expanduser()
+    if path.exists() and not overwrite:
+        raise OSError(f'The file "{filename}" already exists. ' +
                       'Consider "overwrite=True"!')
     if blocks is None:
         blocks = snap.loadable_blocks()
@@ -275,12 +274,12 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
         std_blocks = ['pos', 'vel', 'ID', 'mass']
         blocks = std_blocks + [name for name in blocks if name not in std_blocks]
     if gformat not in [1,2,3]:
-        raise ValueError('Unknow format %s!' % gformat)
+        raise ValueError(f'Unknow format {gformat}!')
     endianness = {'native':'=',
                   'little':'<',
                   'big':'>'}.get(endianness,endianness)
     if endianness not in ['=','<','>']:
-        raise ValueError('Unknown endianness %s!' % endianness)
+        raise ValueError(f'Unknown endianness {endianness}!')
     if gad_units is None:
         gad_units = snap.gadget_units
     else:
@@ -311,7 +310,7 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
                     elif not double_prec and dtype != 'float32':
                         size = 4 * size / dtype.itemsize
                         dtype = np.dtype('float32')
-                block_name = snap._root._load_name.get(name, '%-4s'%name.upper())
+                block_name = snap._root._load_name.get(name, f'{name.upper():4}')
                 info[name] = BlockInfo(name=block_name, dtype=dtype,
                                        dimension=np.prod(block.shape[1:]),
                                        ptypes=ptypes, start_pos=None, size=size)
@@ -321,7 +320,7 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
                     units = sub[name].units
                     warnings.warn('Blocks that do not have default units, are '
                                   'stored in their current units -- other blocks '
-                                  'are converted!')
+                                  'are converted!', stacklevel=2)
                 if gformat == 3:
                     data[name] = [None] * 6
                     for pt in range(6):
@@ -338,15 +337,15 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
     # blocks are actually present (e.g. it does not contain gas though the root
     # does)
     for name in set(blocks)-set(data.keys()):
-        print('WARNING: block "%s" is not present for ' % name + \
+        print(f'WARNING: block "{name}" is not present for ' + \
                              'this (sub-)snapshot and, hence, not written!', file=sys.stderr)
         blocks.remove(name)
 
     if gformat == 3:
-        with h5py.File(filename, 'w') as gfile:
+        with h5py.File(path, 'w') as gfile:
             write_header(gfile, header, gformat, endianness)
             for pt in range(6):
-                gfile.create_group('PartType%d' % pt)
+                gfile.create_group(f'PartType{int(pt)}')
 
             for name in blocks:
                 d = data[name]
@@ -361,12 +360,12 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
 
                 if environment.verbose >= environment.VERBOSE_NORMAL:
                     print('writing block', hdf5name, end=' ')
-                    print('(dtype=%s, units=%s)...' % (info[name].dtype, units), end=' ')
+                    print(f'(dtype={info[name].dtype}, units={units})...', end=' ')
                     sys.stdout.flush()
                 for pt in range(6):
                     if not snap._root._block_avail[name][pt]:
                         continue
-                    group = gfile['PartType%d' % pt]
+                    group = gfile[f'PartType{int(pt)}']
                     gf_block = group.create_dataset(
                             hdf5name,
                             d[pt].shape,
@@ -376,7 +375,7 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
                     print('done.')
                     sys.stdout.flush()
     else:
-        with open(os.path.expanduser(filename), 'wb') as gfile:
+        with path.open('wb') as gfile:
             write_header(gfile, header, gformat, endianness)
             for name in blocks:
                 block_name = info[name].name
@@ -385,8 +384,7 @@ def write(snap, filename, blocks=None, gformat=2, endianness='native',
                     info[name].start_pos += 4+8+4
                 if environment.verbose >= environment.VERBOSE_NORMAL:
                     print('writing block', block_name, end=' ')
-                    print('(dtype=%s, units=%s)...' % (info[name].dtype,
-                            data[name].units), end=' ')
+                    print(f'(dtype={info[name].dtype}, units={data[name].units})...', end=' ')
                     sys.stdout.flush()
                 sys.stdout.flush()
                 write_block(gfile, block_name, data[name], gformat, endianness)

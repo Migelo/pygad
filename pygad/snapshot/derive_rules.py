@@ -88,7 +88,7 @@ def calc_temps(u, XH=0.76, ne=0.0, XZ=None, f=3, subs=None):
     try:
         T.convert_to('K', subs=subs)
     except UnitError as ue:
-        print('WARNING: in "calc_temps":\n%s' % ue, file=sys.stderr)
+        print(f'WARNING: in "calc_temps":\n{ue}', file=sys.stderr)
     gc.collect()
     return T
 
@@ -316,7 +316,7 @@ def get_luminosities(stars, band='bolometric', IMF=None):
     if band == 'bolometric':
         qty = 'Mbol'
     else:
-        qty = '%smag' % band.upper()
+        qty = f'{band.upper()}mag'
 
     mag_per_Msol = inter_bc_qty(stars['age'], stars['metallicity'], qty=qty,
                                 units='mag', IMF=IMF)

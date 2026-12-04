@@ -114,7 +114,7 @@ def get_format_and_endianness(gfile):
         assert struct.unpack(endianness + 'i', gfile.read(4)) == (8,)
         size = struct.unpack(endianness + 'i', gfile.read(4))
     else:
-        raise RuntimeError('Encountered unexpected bytes (%d) ' % size + \
+        raise RuntimeError(f'Encountered unexpected bytes ({int(size)}) ' + \
                            'at beginning of Gadget file.')
     return gformat, endianness
 
@@ -267,7 +267,7 @@ def write_header(gfile, header, gformat, endianness):
         assert gfile.tell() - start_pos == size
         gfile.write(struct.pack(endianness + 'i', size))
 
-class BlockInfo(object):
+class BlockInfo:
     '''
     Simple class that holds information of a Gadget file block.
 
@@ -411,7 +411,7 @@ def write_info(gfile, info, gformat, endianness):
 
     for block in info:
         gfile.write(struct.pack(endianness + '4s', block.name.encode('ascii')))
-        tn = '%-8s' % block.Gadget_type_name
+        tn = f'{block.Gadget_type_name:8}'
         gfile.write(struct.pack(endianness + '8s', tn.encode('ascii')))
         gfile.write(struct.pack(endianness + 'i',  block.dimension))
         gfile.write(struct.pack(endianness + '6i', *list(map(int,block.ptypes))))
@@ -447,9 +447,9 @@ def _fill_block_with_known(block, header):
         else:
             try:
                 block.dtype = info[1]
-            except TypeError:
-                raise RuntimeError('unknown type "%s" for block ' % info[1] +
-                                   '"%s"!' % block.name)
+            except TypeError as err:
+                raise RuntimeError(f'unknown type "{info[1]}" for block ' +
+                                   f'"{block.name}"!') from err
             type_hint = None
         if info[2] is None:
             block.dtype = None
@@ -458,9 +458,9 @@ def _fill_block_with_known(block, header):
                 fam = list(range(6)) if info[2]=='all' else config.families[info[2]]
                 block.ptypes = [(i in fam and header['N_part'][i]>0)
                                     for i in range(6)]
-            except KeyError:
-                raise RuntimeError('unknown family "%s" for block ' % info[2] +
-                                   '"%s"!' % block.name)
+            except KeyError as err:
+                raise RuntimeError(f'unknown family "{info[2]}" for block ' +
+                                   f'"{block.name}"!') from err
     else:
         type_hint = None
 
@@ -540,7 +540,7 @@ def _block_inferring(block, header):
             return possible_ptype_combi
         else:
             raise RuntimeError('Could not infere information for block ' +
-                               '"%s"!' % block.name)
+                               f'"{block.name}"!')
     # now block.ptypes are known
 
     if block.dimension is not None and block.dtype is not None:
@@ -580,7 +580,7 @@ def _block_inferring(block, header):
             block.dimension = int(element_size / block.dtype.itemsize)
         else:
             raise RuntimeError('Could not infere information for block ' +
-                               '"%s"!' % block.name)
+                               f'"{block.name}"!')
         assert element_size == block.dimension * block.dtype.itemsize
         return  # all known
     assert type_hint is None or type_hint == 'float'
@@ -594,7 +594,7 @@ def _block_inferring(block, header):
             block.dtype = None
             block.dimension = None
             raise RuntimeError('Could not infere information for block ' +
-                               '"%s"!' % block.name)
+                               f'"{block.name}"!')
     return  # all known
 
 def _infer_info(gfile, header, gformat, endianness, start_pos, block_sizes,
@@ -646,7 +646,7 @@ def _infer_info(gfile, header, gformat, endianness, start_pos, block_sizes,
         else:           # actual data block
             if gformat == 1:
                 name = config.block_order[i-1] if \
-                    i <= len(config.block_order) else '?%03d' % i
+                    i <= len(config.block_order) else f'?{int(i):03}'
             elif gformat == 2:  # can read name
                 gfile.seek(start_pos[i]-4-4-8)
                 name = struct.unpack(endianness + '4s', gfile.read(4))[0].decode('ascii')
@@ -661,11 +661,10 @@ def _infer_info(gfile, header, gformat, endianness, start_pos, block_sizes,
                 assert False    # should never happen
             if not block.is_filled(check_type=True):
                 if unclear_blocks == 'exception':
-                    raise IOError('Cannot infere info for block "%s"!' %
-                            block.name)
+                    raise OSError(f'Cannot infere info for block "{block.name}"!')
                 elif unclear_blocks == 'warning':
                     print('WARNING: cannot infere info for ' + \
-                                         'block "%s"!\n' % block.name + \
+                                         f'block "{block.name}"!\n' + \
                                          '  possible combinations for the ' + \
                                          'particles types are: ' + \
                                          ', '.join(str(combi) for combi in combis), file=sys.stderr)
@@ -673,7 +672,7 @@ def _infer_info(gfile, header, gformat, endianness, start_pos, block_sizes,
                     pass
                 else:
                     raise RuntimeError('Unkown block mode ' +
-                                       '"%s" is not ' % unclear_blocks +
+                                       f'"{unclear_blocks}" is not ' +
                                        'understood!')
             info[block.name] = block
     return info
@@ -845,9 +844,9 @@ def write_block(gfile, block_name, data, gformat, endianness='=',
     # warn if the data has units but these are not the default units
     if hasattr(data,'unit') and block_name in config._block_units \
             and data.unit != config.get_block_units(block_name,gad_units):
-        warn_msg = "Your are writing the block '%s' in other " % block_name + \
-                   "units ('%s') than the default units " % data.unit + \
-                   "('%s')!" % config.get_block_units(block_name,gad_units)
+        warn_msg = f"Your are writing the block '{block_name}' in other " + \
+                   f"units ('{data.unit}') than the default units " + \
+                   f"('{config.get_block_units(block_name,gad_units)}')!"
         print('WARNING:', warn_msg, file=sys.stderr)
     # reduce data to the numpy array
     if not isinstance(data, np.ndarray):

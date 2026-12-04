@@ -57,6 +57,7 @@ __all__ = ['ptypes_and_deps', 'read_derived_rules', 'general']
 
 import os
 import re
+from pathlib import Path
 import warnings
 from configparser import ConfigParser
 
@@ -114,9 +115,9 @@ def ptypes_and_deps(defi, snap):
             func = getattr(derive_rules, name)
             if not hasattr(func,'_deps') and func is not UnitQty:
                 warnings.warn('The derived block defining function ' +
-                              '"%s" has not attribute `_deps` ' % name +
+                              f'"{name}" has not attribute `_deps` ' +
                               'defining its dependencies! -- Assume no ' +
-                              'dependencies.')
+                              'dependencies.', stacklevel=2)
             for dep in getattr(func,'_deps',set()):
                 if dep in root._block_avail:
                     ptypes = [(pt and avail) for pt,avail
@@ -143,25 +144,25 @@ def read_derived_rules(config, delete_old=False):
 
     def test_section(cfg, section, entries):
         if not cfg.has_section(section):
-            raise KeyError('Section "%s" is required in config ' % section +
+            raise KeyError(f'Section "{section}" is required in config ' +
                            'file for derived blocks.')
         if set(cfg.options(section)) < set(entries):
-            raise ValueError('Section "%s" must have the ' % section +
+            raise ValueError(f'Section "{section}" must have the ' +
                              'following entries: ' + str(entries))
 
-    from os.path import exists, expanduser
     for filename in config:
-        if exists(expanduser(filename)):
+        cfg_path = Path(filename).expanduser()
+        if cfg_path.exists():
             break
     else:
-        raise IOError('Config file "%s" does not exist!' % config)
+        raise OSError(f'Config file "{config}" does not exist!')
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(('reading config file "%s"' % filename))
+        print(f'reading config file "{filename}"')
 
     cfg = ConfigParser(allow_no_value=True, inline_comment_prefixes=('#', ';'))
     cfg.optionxform = str
-    cfg.read(filename)
+    cfg.read(cfg_path)
 
     test_section(cfg, 'general', ['cache_derived'])
     test_section(cfg, 'rules', [])
@@ -207,7 +208,7 @@ def read_derived_rules(config, delete_old=False):
             iontable['flux_factor'] = cfg.getfloat('iontable', 'flux_factor')
 
     for i,el in enumerate(gadget.elements):
-        _rules[el] = 'elements[:,%d]' % i
+        _rules[el] = f'elements[:,{int(i)}]'
     _rules.update( cfg.items('rules') )
 
     for derived_name in list(_rules.keys()):
@@ -217,7 +218,7 @@ def read_derived_rules(config, delete_old=False):
             mag, lum = 'mag_'+derived_name[-1], derived_name
         else:
             continue
-        _rules[mag] = "lum_to_mag(%s)" % lum
+        _rules[mag] = f"lum_to_mag({lum})"
 
     # add the ions from the Cloudy table as derived blocks
     if os.path.isdir(iontable['tabledir']):
@@ -234,10 +235,9 @@ def read_derived_rules(config, delete_old=False):
             ion = el + ionisation   # getting rid of the white space
             if ion in _rules:
                 continue
-            _rules[ion] = "calc_ion_mass(gas, '%s', '%s', selfshield=%s)" % (
-                                    el, ionisation, iontable['selfshield'])
+            _rules[ion] = f"calc_ion_mass(gas, '{el}', '{ionisation}', selfshield={iontable['selfshield']})"
     else:
-        print(("Warning: no ion table found in: " + iontable['tabledir'] + ";"))
+        print("Warning: no ion table found in: " + iontable['tabledir'] + ";")
         print("         ion blocks (e.g. HI) will not be available")
 
     return _rules

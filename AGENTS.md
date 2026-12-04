@@ -59,7 +59,7 @@ The canonical scripted setup is `.devcontainer/setup.sh` (used by the devcontain
 | **Doctest suite (primary)** | `.venv/bin/python runTestsAll.py` | doctests across every submodule | Takes a few minutes. **Exit code = number of failed doctests** (0 = pass). Needs auxiliary data + the C extension. |
 | **Regression tests** | `.venv/bin/python tests/test_bugfixes.py` | 3 historical bug fixes (units div, derive cache, cfg undefine) | Fast (~1 s). No auxiliary data needed beyond import. |
 | **Plotting smoke** | `cp tests/QuickStart.py . && .venv/bin/python QuickStart.py` | end-to-end plotting pipeline | Needs a non-interactive backend; heavy. |
-| **Lint** | `.venv/bin/pre-commit run --all-files` (or `ruff check .`) | ruff `E9,F,B,UP` + TOML/YAML checks | **CI gate** (`lint` job). Config in `pyproject.toml` `[tool.ruff]`; F403/F405 (star imports) are ignored, plus a shrinking list of pre-existing findings that later modernisation steps remove — never add to that list. |
+| **Lint** | `.venv/bin/pre-commit run --all-files` (or `ruff check .`) | ruff `E9,E722,F,B,UP,W605` + TOML/YAML checks | **CI gate** (`lint` job). Config in `pyproject.toml` `[tool.ruff]`; F403/F405 (star imports) are ignored, plus a shrinking list of pre-existing findings that later modernisation steps remove — never add to that list. |
 | **Import health** | `.venv/bin/python -c "import pygad"` | bootstrap + data + C ext load | The devcontainer script's final check. |
 
 ### Doctest infra caveat (important)
@@ -107,6 +107,8 @@ CMakeLists.txt         builds cpygad.so (GSL + OpenMP), installs bin/ scripts
 - **Particle types** are indexed 0–5 (gas, dm, …). Derived quantities come from rules in `config/derived.cfg` + `snapshot/derive_rules.py`; `_host_derive_block` computes/caches them (note the `cache=True` parameter — see `tests/test_bugfixes.py` fix 1).
 - **C extension via ctypes**, not a CPython extension module. `pygad/C/__init__.py` does `cdll.LoadLibrary` on `cpygad*.so` and sets `argtypes`/`restype` by hand. If you change a C signature in `pygad/C/src/`, you **must** update the ctypes declarations in `C/__init__.py`, `binning/cbinning.py`, and `octree/coctree.py`. The library is built by `CMakeLists.txt` and always named `cpygad.so` (no `lib` prefix, no ABI tag, also on macOS — intentional, for `dlopen`); wheels are tagged `py3-none-<platform>` since the library does not depend on the Python ABI.
 - **Plotting** (`pygad/plotting`) must be imported explicitly (`import pygad.plotting`) for use, though `__init__.py:85` does import it unconditionally at present (the "lazy/interactive-only" docstring is stale — noted in the review).
+- **String formatting:** f-strings (the `%` operator is gone; ruff UP031 enforces it). `format(q, '')` / `f'{q}'` of a `UnitArr` equals `str(q)` and keeps the units; a numeric spec (`f'{q:.2f}'`) formats the bare number of a 0-d array, as `'%.2f' % q` did. Beware `{x}` of a bare `np.float32` prints more digits than `str(x)`, and `%d` → `{int(x)}` when `x` may be a float.
+- **Paths:** use `pathlib.Path(...).expanduser()` for user-supplied paths (and read the expanded path, not the original string). `environment.module_dir` stays a `str` ending in `/` because doctests and user code concatenate it.
 - **Doctests are the test suite.** Most functions carry `>>>` examples; the numeric checker makes them tolerant. When changing a function's numeric output, update its doctest expected values and re-run `runTestsAll.py`.
 
 ## Known issues & where to look

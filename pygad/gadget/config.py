@@ -28,7 +28,7 @@ __all__ = ['families', 'elements', 'default_gadget_units', 'block_units',
            'get_block_units', 'general', 'block_infos']
 
 from configparser import ConfigParser
-from os.path import exists, expanduser
+from pathlib import Path
 
 from .. import environment, kernels
 from ..units import *
@@ -84,25 +84,25 @@ def read_config(config):
 
     def test_section(cfg, section, entries):
         if not cfg.has_section(section):
-            raise KeyError('Section "%s" is required in Gadget ' % section +
+            raise KeyError(f'Section "{section}" is required in Gadget ' +
                            'config file.')
         if set(cfg.options(section)) < set(entries):
-            raise ValueError('Section "%s" must have the ' % section +
+            raise ValueError(f'Section "{section}" must have the ' +
                              'following entries: ' + str(entries))
 
     for filename in config:
-        if exists(expanduser(filename)):
+        cfg_path = Path(filename).expanduser()
+        if cfg_path.exists():
             break
     else:
-        raise IOError('Config file "%s" does not exist!' % config)
+        raise OSError(f'Config file "{config}" does not exist!')
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        filenamep = os.path.split(filename)[1]
-        print(('reading config file "%s"' % filenamep))
+        print(f'reading config file "{cfg_path.name}"')
 
     cfg = ConfigParser(allow_no_value=True, inline_comment_prefixes = ('#', ';') )
     cfg.optionxform = str
-    cfg.read(filename)
+    cfg.read(cfg_path)
 
     test_section(cfg, 'general', ['kernel', 'vol_def_x', 'IMF'])
     test_section(cfg, 'families', ['gas', 'stars', 'dm', 'bh', 'baryons'])
@@ -117,13 +117,13 @@ def read_config(config):
 
     while block_order: block_order.pop()
     if cfg.has_option('general', 'block order'):
-        block_order += ['%-4s'%s.strip() for s in cfg.get('general','block order').split(',')]
+        block_order += [f'{s.strip():4}' for s in cfg.get('general','block order').split(',')]
     while elements: elements.pop()
     if cfg.has_option('general', 'elements'):
         elements += list(map(str.strip, cfg.get('general', 'elements').split(',')))
     kernel = cfg.get('general', 'kernel')
     if kernel not in kernels.kernels:
-        raise ValueError('Kernel "%s" is unknown!' % kernel)
+        raise ValueError(f'Kernel "{kernel}" is unknown!')
     general['kernel'] = kernel
     x = cfg.get('general', 'vol_def_x')
     if x == '1':
@@ -132,14 +132,14 @@ def read_config(config):
     general['UVB'] = cfg.get('general', 'UVB')
     IMF = cfg.get('general', 'IMF')
     if IMF not in ['Kroupa', 'Salpeter', 'Chabrier']:
-        raise ValueError('IMF "%s" is unknown!' % IMF)
+        raise ValueError(f'IMF "{IMF}" is unknown!')
     general['IMF'] = IMF
     if cfg.has_option('general', 'SSP_dir'):
         general['SSP_dir'] = cfg.get('general', 'SSP_dir',
                                      vars={'PYGAD_DIR':environment.module_dir})
     unclear_blocks = cfg.get('general', 'unclear_blocks')
     if unclear_blocks not in ['exception', 'warning', 'ignore']:
-        raise ValueError('Unclear block mode "%s" is unknown!' % unclear_blocks)
+        raise ValueError(f'Unclear block mode "{unclear_blocks}" is unknown!')
     general['unclear_blocks'] = unclear_blocks
 
     if cfg.has_option('general', 'Profile_dir'):
@@ -157,16 +157,16 @@ def read_config(config):
     block_infos.clear()
     if cfg.has_section('block infos'):
         from ast import literal_eval
-        block_infos.update( { '%-4s'%n:literal_eval(u)
+        block_infos.update( { f'{n:4}':literal_eval(u)
                                 for n,u in cfg.items('block infos') } )
 
     block_units.clear()
     if cfg.has_section('block units'):
-        block_units.update( { '%-4s'%n:u for n,u in cfg.items('block units') } )
+        block_units.update( { f'{n:4}':u for n,u in cfg.items('block units') } )
 
     std_name_to_HDF5.clear()
     if cfg.has_section('hdf5 names'):
-        std_name_to_HDF5.update( { '%-4s'%std:HDF5 for std,HDF5 \
+        std_name_to_HDF5.update( { f'{std:4}':HDF5 for std,HDF5 \
                 in cfg.items('hdf5 names') } )
     HDF5_to_std_name.clear()
     HDF5_to_std_name.update( { HDF5:std for std,HDF5 \
@@ -188,7 +188,7 @@ def get_block_units(block, gad_units=None):
         KeyError:           If the units are not known.
     '''
     if block not in block_units:
-        raise KeyError('Units of block "%s" are not known' % block)
+        raise KeyError(f'Units of block "{block}" are not known')
     if gad_units is None:
         gad_units = default_gadget_units
     gad_units = gad_units.copy()

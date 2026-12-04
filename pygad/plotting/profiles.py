@@ -90,8 +90,7 @@ def profile(s, Rmax, qty, av=None, units=None, dens=True, proj=None,
     if logscale:
         ax.set_yscale('log')
 
-    ax.set_xlabel(r'$%s$ [$%s$]' % ('r' if proj is None else 'R',
-                                    s['pos'].units.latex()),
+    ax.set_xlabel(rf"${'r' if proj is None else 'R'}$ [${s['pos'].units.latex()}$]",
                   fontsize=labelsize)
     if ylabel is None:
         name = ''
@@ -100,12 +99,12 @@ def profile(s, Rmax, qty, av=None, units=None, dens=True, proj=None,
         if dens:
             name = r'$\Sigma' if proj else r'$\rho'
             if isinstance(qty,str) and qty!='mass':
-                name += r'_\mathrm{%s}$' % str(qty)
+                name += rf'_\mathrm{{{str(qty)}}}$'
             else:
                 name += r'$'
         else:
             name += str(qty) if isinstance(qty,str) else ''
-        ylabel = r'%s [$%s$]' % (name, prof.units.latex())
+        ylabel = rf'{name} [${prof.units.latex()}$]'
     ax.set_ylabel(ylabel, fontsize=labelsize)
 
     for tl in ax.get_xticklabels():
@@ -162,9 +161,9 @@ def history(s, qty, time=None, av=None, units=None, diff=False, N=50,
         Q = qty
     if len(s) != len(Q):
         raise ValueError('The length of the quantity array ' +
-                         '(%s) ' % utils.nice_big_num_str(len(Q)) +
+                         f'({utils.nice_big_num_str(len(Q))}) ' +
                          'does not match the length of the stellar ' +
-                         '(sub-)snapshot (%s)!' % utils.nice_big_num_str(len(s)))
+                         f'(sub-)snapshot ({utils.nice_big_num_str(len(s))})!')
     if av is not None:
         if isinstance(av, str):
             AV = s.get(av)
@@ -172,10 +171,10 @@ def history(s, qty, time=None, av=None, units=None, diff=False, N=50,
             AV = av
         if len(s) != len(AV):
             raise ValueError('The length of the averaging quantity array ' +
-                             '(%s) ' % utils.nice_big_num_str(len(AV)) +
+                             f'({utils.nice_big_num_str(len(AV))}) ' +
                              'does not match the length of the stellar ' +
                              '(sub-)snapshot ' +
-                             '(%s)!' % utils.nice_big_num_str(len(s)))
+                             f'({utils.nice_big_num_str(len(s))})!')
     if time is None:
         if len(s.stars) == len(s):
             time = 'cosmic_time()-age'
@@ -242,7 +241,7 @@ def history(s, qty, time=None, av=None, units=None, diff=False, N=50,
         ax_z.xaxis.set_tick_params(which='major', size=7, width=1.5)
         ax_z.set_xticks(t_minor, minor=True)
         ax_z.set_xticks(t_major)
-        ax_z.set_xticklabels(['%g'%z for z in z_major])
+        ax_z.set_xticklabels([f'{z:g}' for z in z_major])
         ax_z.set_xlabel(r'redshift $z$', fontsize=labelsize)
         for tl in ax_z.get_xticklabels():
             tl.set_fontsize(0.8*labelsize)
@@ -256,14 +255,14 @@ def history(s, qty, time=None, av=None, units=None, diff=False, N=50,
     if log:
         ax.set_yscale('log')
 
-    ax.set_xlabel(r'cosmic time $t$ [$%s$]' % t.units.latex(),
+    ax.set_xlabel(rf'cosmic time $t$ [${t.units.latex()}$]',
                   fontsize=labelsize)
     if ylabel is None:
         name = ''
         if isinstance(av, str):
             name += str(av) + '-weighted '
         name += str(qty) if isinstance(qty,str) else ''
-        ylabel = r'%s [$%s$]' % (name, Q_hist.units.latex())
+        ylabel = rf'{name} [${Q_hist.units.latex()}$]'
     ax.set_ylabel(ylabel, fontsize=labelsize)
 
     for tl in ax.get_xticklabels():
@@ -292,7 +291,7 @@ def SFR_history(s, units='Msol/yr', **kwargs):
     s = s.stars
     units = Unit(units)
     kwargs['diff'] = kwargs.get('diff', True)
-    kwargs['ylabel'] = kwargs.get('ylabel', r'$\dot M_*$ [$%s$]'%units.latex())
+    kwargs['ylabel'] = kwargs.get('ylabel', rf'$\dot M_*$ [${units.latex()}$]')
     fig, ax = history(s, 'inim',
                       units=units, **kwargs)
     return fig, ax
@@ -339,12 +338,11 @@ def flow_history(s, qty='mass', inout='infall', recycles='first/re',
     t_out_min = UnitScalar(t_out_min, 'Gyr', subs=s)
     kwargs['diff'] = kwargs.get('diff', True)
     kwargs['N'] = kwargs.get('N', 50)
-    kwargs['ylabel'] = kwargs.get('ylabel', r'$\dot M$ [$%s$]'%units.latex())
+    kwargs['ylabel'] = kwargs.get('ylabel', rf'$\dot M$ [${units.latex()}$]')
     kwargs['linewidth'] = kwargs.get('linewidth', 2)
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(('calculate the total %s rates...' % ('inflow' if inout=='infall'
-                                                   else 'outflow')))
+        print(f"calculate the total {'inflow' if inout == 'infall' else 'outflow'} rates...")
         sys.stdout.flush()
     max_N_cycle = min( np.max(g['num_recycled']), max_cycle )
     t_edges = np.linspace(0, float(g.cosmology.universe_age()), kwargs['N']+1)
@@ -381,8 +379,7 @@ def flow_history(s, qty='mass', inout='infall', recycles='first/re',
     dt = t_edges[1:]-t_edges[:-1]
 
     if environment.verbose >= environment.VERBOSE_NORMAL:
-        print(('calculate the individual %s rates and plot...' % ('inflow'
-                if inout=='infall' else 'outflow')))
+        print(f"calculate the individual {'inflow' if inout == 'infall' else 'outflow'} rates and plot...")
         sys.stdout.flush()
     if 'ax' in kwargs:
         ax = kwargs['ax']
@@ -409,24 +406,24 @@ def flow_history(s, qty='mass', inout='infall', recycles='first/re',
             else:
                 sub = g[ (g['cycle_z_max'][:,n] > z_max_min) ]
             history(sub,
-                    qty='%s_at_%s[:,%d]'%(qty,inout,n),
-                    time='%s_time[:,%d]'%(inout,n),
+                    qty=f'{qty}_at_{inout}[:,{int(n)}]',
+                    time=f'{inout}_time[:,{int(n)}]',
                     units=units,
                     add_z_ax=(n==0),
-                    label='%d. %s'%(n+1,inout), **kwargs)
+                    label=f'{int(n + 1)}. {inout}', **kwargs)
     elif recycles == 'first/re':
         sub = g[ (g['cycle_z_max'][:,0] > z_max_min) ]
         history(sub,
-                qty='%s_at_%s[:,0]'%(qty,inout),
-                time='%s_time[:,0]'%(inout),
+                qty=f'{qty}_at_{inout}[:,0]',
+                time=f'{inout}_time[:,0]',
                 units=units,
                 add_z_ax=True,
-                label='first %s'%inout, **kwargs)
+                label=f'first {inout}', **kwargs)
         pltargs['linewidth'] = kwargs['linewidth']
         ax.plot(t, ((mass-first_mass)/dt).in_units_of(units,subs=s),
                 label='re- '+inout, **pltargs)
     else:
-        raise ValueError('`recycles` is %s -- not understood!' % recycles)
+        raise ValueError(f'`recycles` is {recycles} -- not understood!')
 
     ax.legend(loc='upper left')
 

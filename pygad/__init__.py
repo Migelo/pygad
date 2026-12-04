@@ -66,8 +66,10 @@ For development:
     Similar is required for the submodules.
 '''
 import gc
+import http.client
 import os
 import sys
+from pathlib import Path
 import tarfile
 import tempfile
 import time
@@ -143,7 +145,7 @@ def _download_and_extract(data_file):
           file=sys.stderr, flush=True)
 
     with tempfile.NamedTemporaryFile(suffix='.tar.gz', delete=False) as tmp:
-        archive_path = tmp.name
+        archive_path = Path(tmp.name)
 
     try:
         last_err = None
@@ -151,7 +153,7 @@ def _download_and_extract(data_file):
             try:
                 _download_with_progress(url, archive_path, data_file)
                 break
-            except Exception as err:
+            except (OSError, http.client.HTTPException) as err:
                 last_err = err
                 if attempt < 3:
                     print(f'pygad: retry {attempt}/2 for {data_file} after '
@@ -164,22 +166,23 @@ def _download_and_extract(data_file):
         print(f'pygad: extracting {data_file} ...',
               file=sys.stderr, flush=True)
         with tarfile.open(archive_path, mode='r:gz') as archive:
-            archive.extractall(module_dir)
+            # 'data' filter: refuse absolute paths, links out of the target,
+            # device files, ... (and the Python 3.14 default)
+            archive.extractall(Path(module_dir), filter='data')
         print(f'pygad: extracted {data_file}', file=sys.stderr, flush=True)
     finally:
-        if os.path.exists(archive_path):
-            os.remove(archive_path)
+        archive_path.unlink(missing_ok=True)
 
 
 def _ensure_auxiliary_data():
+    data_dir = Path(module_dir)
     required_data = [
-        (module_dir + './CoolingTables/z_0.000.hdf5', 'z_0.000_highres.tar.gz'),
-        (module_dir + './iontbls', 'iontbls.tar.gz'),
-        (module_dir + './bc03', 'bc03.tar.gz'),
-        (module_dir + './snaps', 'snaps.tar.gz'),
+        (data_dir / 'CoolingTables' / 'z_0.000.hdf5', 'z_0.000_highres.tar.gz'),
+        (data_dir / 'iontbls', 'iontbls.tar.gz'),
+        (data_dir / 'bc03', 'bc03.tar.gz'),
+        (data_dir / 'snaps', 'snaps.tar.gz'),
     ]
-    missing = [archive for path,
-               archive in required_data if not os.path.exists(path)]
+    missing = [archive for path, archive in required_data if not path.exists()]
     if not missing:
         return
 
