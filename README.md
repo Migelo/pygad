@@ -1,5 +1,5 @@
 # pygad README
-[![Python package](https://github.com/Migelo/pygad/actions/workflows/workflow.yml/badge.svg)](https://github.com/Migelo/pygad/actions/workflows/workflow.yml)
+[![CI](https://github.com/Migelo/pygad/actions/workflows/ci.yml/badge.svg)](https://github.com/Migelo/pygad/actions/workflows/ci.yml)
 
 This module is a light-weighted (despite having ~25.000 lines of code and documentation) but comprehensive Python module that serves as a framework and basis for analysis of Gadget snapshots.
 
@@ -48,7 +48,7 @@ archivePrefix = {arXiv},
 
 ### Prerequisites
 
-Written entirely in `Python 3.x` and `C++` (the latter only for speed relevant parts), it only requires a running Python 3.x environment and the following additional quasi-standard modules:
+Written entirely in `Python` and `C++` (the latter only for speed relevant parts), it requires Python 3.11 or newer and the following additional quasi-standard modules (installed automatically by `pip`):
 
 * `numpy`
 * `matplotlib`
@@ -60,8 +60,10 @@ as well as the free library
 
 * [`GSL`][GSL]
 
-and the `g++` compiler that needs to support the C++11 standard (for GCC, this is
-for version >=4.7).
+and a C++11 compiler with OpenMP support. The C++ part is built with CMake
+through [scikit-build-core](https://scikit-build-core.readthedocs.io) (`pip`
+fetches both automatically). On Debian/Ubuntu: `apt install libgsl-dev g++`;
+on macOS: `brew install gsl libomp`.
 
 
 
@@ -84,7 +86,7 @@ At runtime, missing auxiliary archives are also downloaded from that release
 ### Configure
 
 You probably need to customise [pygad]'s config files for your specific type of snapshots (even HDF5 block names can differ!).
-This goes a beyond the scope of a README; be referred to the [wiki](https://bitbucket.org/broett/pygad/wiki/Configuration).
+The default config files live in `pygad/config/`; copy them to `~/.config/pygad/` and adjust them there (see `pygad/config/README.txt` and the comments inside the files).
 
 ### Use pygad
 
@@ -102,7 +104,6 @@ ax.add_artist(plot.Circle([0,0], R200, facecolor='none', edgecolor='w'))
 ```
 
 There is a Jupyter Notebook called `QuickStart.ipynb` in the root of this repo that shows some more of the features.
-Please, also read the [wiki](https://bitbucket.org/broett/pygad/wiki/Home).
 
 The showcase notebook can be started with
 
@@ -127,9 +128,4 @@ contact any of the current maintainers:
 [pynbody]: https://pynbody.github.io
 [HM01]: https://ui.adsabs.harvard.edu/#abs/2001cghr.confE..64H/abstract
 [BC03]: http://www.bruzual.org
-[Downloads]: https://github.com/Migelo/pygad/downloads
-[WikiHome]: https://github.com/Migelo/pygad/wiki/Home
-[WikiInstallation]: https://github.com/Migelo/pygad/wiki/Installation
-[WikiConfig]: https://github.com/Migelo/pygad/wiki/Configuration
-[FAQ]: https://github.com/Migelo/pygad/wiki/FAQ
 [GSL]: http://www.gnu.org/software/gsl/

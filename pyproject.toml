@@ -1,6 +1,70 @@
 [build-system]
-requires = ["setuptools>=61", "wheel", "setuptools-scm>=8"]
-build-backend = "setuptools.build_meta"
+requires = ["scikit-build-core>=0.11", "setuptools-scm>=8"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "pygadmpa"
+dynamic = ["version"]
+description = "Analysis module for Gadget, Gizmo and Arepo simulation snapshots"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-2.0-or-later"
+authors = [{ name = "Bernhard Roettgers", email = "broett@mpa-garching.mpg.de" }]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "numpy<2.6",
+    "matplotlib!=3.7.2,<3.12.0",
+    "astropy<=8.0.3",
+    "scipy<=1.18.1",
+    "h5py<=3.16.0",
+    "Pillow<=13.0.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+dev = ["pytest", "ruff", "pre-commit"]
+
+[project.urls]
+Homepage = "https://github.com/Migelo/pygad"
+Source = "https://github.com/Migelo/pygad"
+Issues = "https://github.com/Migelo/pygad/issues"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.version = ">=3.18"
+# cpygad.so is a plain shared library loaded through ctypes, not a CPython
+# extension module: one wheel per platform serves every Python 3 version.
+wheel.py-api = "py3"
+wheel.packages = ["pygad"]
+wheel.exclude = [
+    # auxiliary data, downloaded at runtime (see pygad/__init__.py)
+    "pygad/CoolingTables",
+    "pygad/iontbls",
+    "pygad/bc03",
+    "pygad/snaps",
+    # C++ sources are compiled by CMakeLists.txt. (A stale in-tree
+    # pygad/C/cpygad.so is gitignored and hence never copied; excluding
+    # `*.so` here would also drop the freshly built library.)
+    "pygad/C/src",
+    "pygad/C/include",
+    "**/.DS_Store",
+]
+sdist.include = ["pygad/_version.py"]
+metadata.version.provider = "scikit_build_core.metadata.setuptools_scm"
 
 # Version is derived from git tags (v0.11.0 -> 0.11.0).
 # --match v[0-9]* keeps the moving `pygad-data` release tag (and ancient RC
@@ -8,3 +72,29 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools_scm]
 version_file = "pygad/_version.py"
 git_describe_command = "git describe --dirty --tags --long --match v[0-9]*"
+
+[tool.ruff]
+target-version = "py311"
+extend-include = ["bin/*", "pygad/tracing/gtrace*"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "B", "UP"]
+ignore = [
+    # `from ... import *` is the package-wide export convention (see
+    # AGENTS.md); removed incrementally, leaf packages first.
+    "F403",
+    "F405",
+    # ------------------------------------------------------------------
+    # Pre-existing findings, ignored only so that CI can gate on everything
+    # else today. Each modernisation step deletes the entries it fixes;
+    # do not add new ones.
+    # ------------------------------------------------------------------
+    # step 2: syntax upgrades + specific exceptions
+    "UP004", "UP008", "UP009", "UP015", "UP024", "UP028", "UP031", "UP032",
+    "UP034", "UP039", "B904", "B028", "B905", "B010",
+    # step 3: correctness (real or latent bugs)
+    "F821", "F823", "F507", "F811", "F402", "F841", "B004", "B006", "B007",
+    "B008", "B011", "B015", "B018", "B023",
+    # step 4: import cleanup
+    "F401",
+]

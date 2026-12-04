@@ -1,0 +1,14 @@
+# keep the build context small: local envs, build trees and the auxiliary
+# data (pygad downloads the latter on first import)
+.venv
+venv
+build
+data
+pygad/snaps
+pygad/CoolingTables
+pygad/iontbls
+pygad/bc03
+pygad/_version.py
+**/__pycache__
+**/*.so
+**/.DS_Store

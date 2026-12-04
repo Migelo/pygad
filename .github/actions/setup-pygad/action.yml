@@ -22,14 +22,14 @@ runs:
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y libgsl-dev g++ gcc build-essential
+        sudo apt-get install -y libgsl-dev g++
     - name: Install package
       shell: bash
       run: |
         python -m venv .venv
         . .venv/bin/activate
-        pip install -e .
-        pip install pytest
+        # builds pygad/C/cpygad.so via scikit-build-core + CMake
+        pip install -e ".[test]"
     - name: Ensure auxiliary data
       # Import once before testing: downloads/extracts the aux data on a
       # cache miss so the cache step above captures it, and any download

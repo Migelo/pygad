@@ -15,7 +15,7 @@ build
 .ipynb_checkpoints
 
 # weird MacOS files
-.DS_store
+.DS_Store
 ._*
 
 # images

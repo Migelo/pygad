@@ -8,7 +8,7 @@ Copyright (c) 2008-2015 Marius Gedminas <marius@pov.lt> and contributors
 Released under the MIT licence.
 
 Modified version for pygad:
-https://bitbucket.org/broett/pygad/issues?status=new&status=open
+https://github.com/Migelo/pygad
 """
 # Permission is hereby granted, free of charge, to any person obtaining a
 # copy of this software and associated documentation files (the "Software"),

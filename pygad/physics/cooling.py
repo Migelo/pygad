@@ -1,7 +1,8 @@
 '''
 Calculating the cooling rates for gas particles using the Wiersma cooling table as
 can be obtained from their website (http://www.strw.leidenuniv.nl/WSS08/).
-The website is down, we have a copy on our bitbucket (https://bitbucket.org/broett/pygad/downloads/).
+The website is down; a copy is published as the `pygad-data` release
+(https://github.com/Migelo/pygad/releases/tag/pygad-data).
 
 Doctests:
     >>> from ..environment import module_dir
@@ -22,7 +23,7 @@ Doctests:
     Get the cooling tables of not present:
     >>> import os
     >>> if not os.path.exists(module_dir+'CoolingTables/z_0.000.hdf5'):
-    ...     url = 'https://bitbucket.org/broett/pygad/downloads/'
+    ...     url = 'https://github.com/Migelo/pygad/releases/download/pygad-data/'
     ...     file = 'z_0.000_highres.tar.gz'
     ...     subprocess.run('wget -q  %s%s' % (url, file), check=True, shell=True)
     ...     subprocess.run('tar zxvf %s -C %s/../' % (file, module_dir), check=True, shell=True)
@@ -101,7 +102,8 @@ class Wiersma_CoolingTable(object):
     '''
     Handle HDF5 cooling tables from Wiersma et al. (2008) as taken from their
     website: http://www.strw.leidenuniv.nl/WSS08/
-    The link is down but the same data are available on our bitbucket: https://bitbucket.org/broett/pygad/downloads/
+    The link is down but the same data are available in the `pygad-data`
+    release: https://github.com/Migelo/pygad/releases/tag/pygad-data
 
     Args:
         path (str):     The path to the HDF5 file to load the table from.
