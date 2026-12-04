@@ -9,7 +9,7 @@ import gc
 import os
 import sys
 
-from .utils import *
+from .utils import static_vars
 
 module_dir = os.path.dirname(__file__)+'/'
 

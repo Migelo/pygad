@@ -9,15 +9,26 @@ NUMERIC_REL_TOL = 5e-6
 NUMERIC_ABS_TOL = 1e-12
 
 
+_NUMBER = re.compile(r"[-+]?[.]?[\d]+(?:,\d\d\d)*[\.]?\d*(?:[eE][-+]?\d+)?")
+
+
 def string_to_numbers(string: str):
     """
     Convert a string to a list of numbers.
     Use refex to find numbers, integers and floats.
     https://stackoverflow.com/a/29581287/633093
     """
-    numbers = re.findall(
-        r"[-+]?[.]?[\d]+(?:,\d\d\d)*[\.]?\d*(?:[eE][-+]?\d+)?", string)
-    return numbers
+    return _NUMBER.findall(string)
+
+
+def _text_skeleton(string: str):
+    """The output with every number replaced by '#' and without whitespace.
+
+    Numbers are compared with a tolerance; everything else -- in particular
+    units such as ``units="km s**-1"`` -- has to match exactly. (Whitespace is
+    ignored since NumPy pads array elements differently between releases.)
+    """
+    return re.sub(r"\s+", "", _NUMBER.sub("#", string))
 
 
 def _without_array_shape(string: str):
@@ -28,6 +39,7 @@ def _without_array_shape(string: str):
 def _without_numpy_scalar_wrapper(string: str):
     """Normalize NumPy scalar reprs, which vary between NumPy releases."""
     string = re.sub(r"np\.(?:float|int|uint)\d+\(([^()]*)\)", r"\1", string)
+    string = re.sub(r"np\.(True|False)_\b", r"\1", string)
     return re.sub(r"np\.void\((\([^)]*\)), dtype=.*\)", r"\1", string)
 
 
@@ -109,7 +121,10 @@ def check_output_numbers(self, want, got, optionflags):
                 rel_tol=NUMERIC_REL_TOL, abs_tol=NUMERIC_ABS_TOL)
         for got_number, want_number in zip(got_numbers, want_numbers)
     ):
-        return True
+        # ... and the rest of the text matches, too (with an ELLIPSIS pattern
+        # only the numbers are compared, as before)
+        if "..." in want or _text_skeleton(got) == _text_skeleton(want):
+            return True
 
     # We didn't find any match; return false.
     return False

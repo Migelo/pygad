@@ -110,7 +110,8 @@ import weakref
 import numpy as np
 
 from .. import environment, utils
-from ..C import *
+from ..C import (POINTER, byref, c_double, c_int, c_size_t, c_uint, c_void_p,
+                 cpygad)
 
 cpygad.new_octree_from_pos.restype = c_void_p
 cpygad.new_octree_from_pos.argtypes = [c_size_t, c_void_p]

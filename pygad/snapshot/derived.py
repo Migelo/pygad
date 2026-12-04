@@ -61,7 +61,7 @@ from pathlib import Path
 import warnings
 from configparser import ConfigParser
 
-from .. import environment, gadget, utils
+from .. import auxdata, environment, gadget, utils
 from ..units import UnitQty
 from . import derive_rules
 
@@ -221,6 +221,7 @@ def read_derived_rules(config, delete_old=False):
         _rules[mag] = f"lum_to_mag({lum})"
 
     # add the ions from the Cloudy table as derived blocks
+    ions = None
     if os.path.isdir(iontable['tabledir']):
         if iontable['style'] == 'Oppenheimer new':
             from ..cloudy.cloudy_tables import config_ion_table
@@ -230,15 +231,19 @@ def read_derived_rules(config, delete_old=False):
             environment.verbose = verbose
         else:
             ions = iontable['ions']
+    elif iontable['ions'] and auxdata.provides(iontable['tabledir']):
+        # pygad's own tables, not downloaded yet (fetched on first use)
+        ions = iontable['ions']
+    if ions is None:
+        print("Warning: no ion table found in: " + iontable['tabledir'] + ";")
+        print("         ion blocks (e.g. HI) will not be available")
+    else:
         for ion in ions:
             el, ionisation = ion.split()
             ion = el + ionisation   # getting rid of the white space
             if ion in _rules:
                 continue
             _rules[ion] = f"calc_ion_mass(gas, '{el}', '{ionisation}', selfshield={iontable['selfshield']})"
-    else:
-        print("Warning: no ion table found in: " + iontable['tabledir'] + ";")
-        print("         ion blocks (e.g. HI) will not be available")
 
     return _rules
 

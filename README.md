@@ -76,12 +76,18 @@ $ git clone https://github.com/Migelo/pygad.git
 $ cd pygad
 $ pip install .
 ```
-For full functionality, pygad will automatically download the tables for [Bruzual & Charlot (2003)][BC03] SSP model and ionisation Cloudy tables (here for [Haardt & Madau, 2001][HM01]) as well as some test snapshots and cooling function tables. The downloaded files are put in the 
+For full functionality, pygad needs the tables for the [Bruzual & Charlot (2003)][BC03] SSP model and ionisation Cloudy tables (here for [Haardt & Madau, 2001][HM01]) as well as some test snapshots and cooling function tables.
+They are published as assets of this repository's `pygad-data` release and downloaded into the package directory (~860 MB, ~2.2 GB extracted) the first time you import pygad.
+In a terminal, pygad asks first; scripts and notebooks download right away.
+If you decline (or set `PYGAD_SKIP_DATA_BOOTSTRAP=1`), or if the download fails, each data set is downloaded when it is first needed.
+To get them by hand, e.g. before working offline:
 
-For CI, these archives are fetched from this repository's public release assets
-under the `pygad-data` tag.
-At runtime, missing auxiliary archives are also downloaded from that release
-(override base URL with `PYGAD_DATA_BASE_URL` if needed).
+```python
+import pygad
+pygad.auxdata.fetch()          # or e.g. pygad.auxdata.fetch('snaps')
+```
+
+Set `PYGAD_DATA_BASE_URL` to download them from somewhere else.
 
 ### Configure
 
@@ -95,7 +101,7 @@ For a starter you could try something like the following in iPython:
 ```python
 import matplotlib.pyplot as plt
 import pygad
-import pygad.plotting   # needs to be imported explicitly
+import pygad.plotting   # loaded on first use of pygad.plotting anyway
 s = pygad.Snapshot('path/to/snap')
 snap, halo = pygad.tools.prepare_zoom(s)
 R200, M200 = pygad.analysis.virial_info(snap)

@@ -44,7 +44,6 @@ __all__ = [
 ]
 
 import numpy as np
-import pylab as plt
 
 # from .. import utils
 from .. import environment
@@ -655,6 +654,8 @@ def plot_fit(
         N, dN, b, db, l, dl, EW:  Fit parameters copied from line_list,
                       returned as numpy arrays.
     """
+    import matplotlib.pyplot as plt
+
     tau_model = np.zeros(len(waves))
     for i in range(len(line_list["N"])):
         p = np.array([line_list["N"][i], line_list["b"][i], line_list["l"][i]])

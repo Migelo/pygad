@@ -284,7 +284,7 @@ import weakref
 
 import numpy as np
 
-from .. import environment, gadget, physics, utils
+from .. import auxdata, environment, gadget, physics, utils
 from ..environment import module_dir
 from ..gadget import write
 from ..units import *
@@ -459,6 +459,7 @@ class Snapshot:
         base, suffix = os.path.splitext(filename)
         if suffix != '.hdf5':
             base, suffix = filename, ''
+        auxdata.ensure_for(filename)    # the test snapshots are fetched lazily
         if not os.path.exists(filename):
             filename = base + '.0' + suffix
             if not os.path.exists(filename):

@@ -102,7 +102,7 @@ from pathlib import Path
 import numpy
 
 from .. import environment
-from ..utils import *
+from ..utils import EvalError, Evaluator, float_to_nice_latex
 
 
 class UnitError(Exception):
@@ -530,7 +530,7 @@ def define_from_cfg(config, allow_redef=False, warn=True, undefine_old=True):
                                allow_redef=allow_redef, warn=warn)
         else:
             for name in units:
-                for pre, factor in prefix:
+                for pre, factor in prefixes.items():
                     define(pre+name, factor*Unit(name), allow_redef=allow_redef,
                            warn=warn)
 

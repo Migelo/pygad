@@ -17,8 +17,6 @@ Also doctest other parts of this sub-module:
     >>> doctest.testmod(masks)
     TestResults(failed=0, attempted=45)
 '''
-import os
-
 from ..environment import module_dir
 # not clear how to import: are used often e.g. ege_from_form
 from .derive_rules import *

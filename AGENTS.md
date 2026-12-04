@@ -27,7 +27,7 @@ uv venv --python 3.12 .venv
 VIRTUAL_ENV="$PWD/.venv" uv pip install -e ".[dev]"
 .venv/bin/pre-commit install   # optional: lint on commit
 
-# 3. smoke check (first import auto-downloads ~400MB+ of auxiliary data — see below)
+# 3. smoke check (the first import downloads the auxiliary data — see below; PYGAD_SKIP_DATA_BOOTSTRAP=1 skips that)
 .venv/bin/python -c "import pygad; print(pygad.__version__)"
 ```
 
@@ -35,11 +35,11 @@ The canonical scripted setup is `.devcontainer/setup.sh` (used by the devcontain
 
 ### Known setup landmines
 - **The editable install does not rebuild C++ automatically.** After changing anything under `pygad/C/`, re-run `uv pip install -e .`. For a quick source-tree build without pip: `cmake -S . -B build/dev && cmake --build build/dev` (puts `cpygad.so` into `pygad/C/`; an editable install's own build still takes precedence).
-- **First `import pygad` downloads auxiliary data** (see next section) — expect ~400 MB and network access. It is slow but must succeed for import to work.
+- **The first `import pygad` downloads ~860 MB** (~2.2 GB extracted; see next section) if the data are missing. Without a terminal (agents, scripts, CI) it does so without asking; set `PYGAD_SKIP_DATA_BOOTSTRAP=1` to only import.
 
-## Auxiliary data (required at runtime)
+## Auxiliary data (fetched on first import)
 
-`pygad/__init__.py::_ensure_auxiliary_data()` runs on first import and downloads + extracts four tarballs into `pygad/`:
+`pygad/auxdata.py` downloads + extracts four tarballs into `pygad/`. `fetch_on_first_import()`, the last line of `pygad/__init__.py`, lists what is missing and fetches it with a progress bar; in a terminal it asks first. It runs once per installation: the file `pygad/.data-bootstrapped`, created atomically, marks that it did, so of many processes importing at once only one downloads, and an offline machine is not delayed on every import. Declining or a failed download does not break the import. Data still missing after that is fetched when it is needed — `auxdata.ensure_for(path)` is called where the data is read (`Snapshot`/`gadget.FileReader` for `snaps/`, `Wiersma_CoolingTable`, `IonisationTable`, `ssp.load_table`). `pygad.auxdata.fetch()` gets all of them (or `fetch('snaps')` one), as `runTestsAll.py`, `tests/test_correctness_core.py` (which opens a snapshot file directly) and the CI action do. Extraction goes into a temporary directory inside `pygad/` that is then renamed into place, so an interrupted download never leaves a half-filled data set behind that would count as present. The ion blocks (`HI`, `OVI`, …) are defined from the `ions` list in `config/derived.cfg` while the tables are not there yet (keep that list in sync with the tables).
 
 | Archive | Extracts to | Purpose |
 |---|---|---|
@@ -49,27 +49,28 @@ The canonical scripted setup is `.devcontainer/setup.sh` (used by the devcontain
 | `bc03.tar.gz` | `pygad/bc03/` | Bruzual & Charlot 2003 SSP model |
 
 - **Base URL** defaults to `https://github.com/Migelo/pygad/releases/download/pygad-data`. Override with env var **`PYGAD_DATA_BASE_URL`**.
-- **Skip bootstrap** with **`PYGAD_SKIP_DATA_BOOTSTRAP=1`** (devcontainer script only; the Python import path always checks).
-- For CI, archives are fetched under the `pygad-data` release tag and extracted with `find data/*.tar.gz | xargs tar xzf -C pygad`.
+- **`PYGAD_SKIP_DATA_BOOTSTRAP=1`** skips the download on first import and the devcontainer script's (`.devcontainer/setup.sh`); pygad then fetches each data set when it is needed.
+- CI caches the four extracted directories (`.github/actions/setup-pygad`) and runs `pygad.auxdata.fetch()` on a cache miss. The macOS job only builds the wheel and imports pygad with `PYGAD_SKIP_DATA_BOOTSTRAP=1`.
 
 ## Verification gates
 
 | Gate | Command | What it checks | Notes |
 |---|---|---|---|
-| **Doctest suite (primary)** | `.venv/bin/python runTestsAll.py` | doctests across every submodule | Takes a few minutes. **Exit code = number of failed doctests** (0 = pass). Needs auxiliary data + the C extension. |
+| **Doctest suite (primary)** | `.venv/bin/python runTestsAll.py` | doctests across every submodule | Takes a few minutes. **Exit code = number of failed doctests** (0 = pass). Fetches missing auxiliary data first; needs the C extension. |
 | **Regression tests** | `.venv/bin/python tests/test_bugfixes.py` | 3 historical bug fixes (units div, derive cache, cfg undefine) | Fast (~1 s). No auxiliary data needed beyond import. |
 | **Plotting smoke** | `cp tests/QuickStart.py . && .venv/bin/python QuickStart.py` | end-to-end plotting pipeline | Needs a non-interactive backend; heavy. |
 | **Lint** | `.venv/bin/pre-commit run --all-files` (or `ruff check .`) | ruff `E9,E722,F,B,UP,W605` + TOML/YAML checks | **CI gate** (`lint` job). Config in `pyproject.toml` `[tool.ruff]`; F403/F405 (star imports) are ignored, plus a shrinking list of pre-existing findings that later modernisation steps remove — never add to that list. |
 | **Import health** | `.venv/bin/python -c "import pygad"` | bootstrap + data + C ext load | The devcontainer script's final check. |
 
 ### Doctest infra caveat (important)
-Tests are **doctests**, run through a **custom numeric checker** in `pygad/doctest/doctest.py` (`NumericOutputChecker`). It **normalizes away** array `shape=(...)` metadata and numpy scalar wrappers (`np.float64`, `np.void`) before comparison, and compares floats with `rel_tol=2e-6`/`abs_tol=1e-12`. Consequence: doctests will **not** catch shape regressions or dtype changes (e.g. `float32` vs `float64`). `DOCTEST_FAILURES.md` (deleted in 07fdac9; read it with `git show 07fdac9^:DOCTEST_FAILURES.md`) has the history of why each normalization was added. When you add doctests, be aware they are lenient on shape/type.
+Tests are **doctests**, run through a **custom numeric checker** in `pygad/doctest/doctest.py` (`NumericOutputChecker`). It **normalizes away** array `shape=(...)` metadata and numpy scalar wrappers (`np.float64`, `np.True_`, `np.void`) before comparison, compares floats with `rel_tol=2e-6`/`abs_tol=1e-12`, and requires the rest of the text to match with whitespace ignored (so units such as `units="km s**-1"` count). Until 2026-12 it compared only the numbers — the units in expected outputs older than that were never checked. An expected output containing `...` (ELLIPSIS) still only has its numbers compared. Consequence: doctests will **not** catch shape regressions or dtype changes (e.g. `float32` vs `float64`). `DOCTEST_FAILURES.md` (deleted in 07fdac9; read it with `git show 07fdac9^:DOCTEST_FAILURES.md`) has the history of why each normalization was added. When you add doctests, be aware they are lenient on shape/type.
 
 ## Repo layout
 
 ```
 pygad/
-  __init__.py          package bootstrap: gc tuning, auxiliary-data download/extract, star-imports of submodules
+  __init__.py          package bootstrap: gc tuning, submodule imports, lazy `plotting` (module __getattr__)
+  auxdata.py           download/extraction of the auxiliary data (see above)
   environment.py       verbosity levels, gc_full_collect, module_dir
   tools.py             large misc collection (traced-gas readers, zoom prep, info files) ~49KB
   mem_debug.py         memory-tracking helpers
@@ -87,7 +88,7 @@ pygad/
   transformation/      rotation/translation matrices
   cloudy/              treecol.py (HEALPix tree column density), cloudy_tables.py
   analysis/            absorption_spectra.py (~84KB, largest file), fit_profiles.py (~60KB Voigt fitting), halo.py, properties.py, sph_eval.py, vpfit.py
-  plotting/            maps.py, general.py, profiles.py, colormaps.py (matplotlib; lazy-import contract — see below)
+  plotting/            maps.py, general.py, profiles.py, colormaps.py (matplotlib; imported on first use — see below)
   doctest/             the custom doctest runner + numeric checker
   cmdtool/             gCache.py — snapshot caching CLI backend
   tracing/             gtracepy3, gtracegaspy3 — gas-tracing pipeline scripts
@@ -101,12 +102,14 @@ CMakeLists.txt         builds cpygad.so (GSL + OpenMP), installs bin/ scripts
 
 ## Conventions
 
-- **`from ... import *` is pervasive** (every `__init__.py`, `tools.py`, the big analysis files). This is why ruff reports ~474 F405 / ~89 F403. Names are exported at package level — `import pygad` exposes `Snapshot`, `UnitArr`, ` cosmology`, etc. directly. Follow this pattern in-module; do **not** add a second, narrower import style alongside it.
-- **Submodule import order matters.** `pygad/__init__.py` imports submodules in a specific sequence (utils → environment → tools → snapshot → transformation → units → plotting → cloudy → analysis → binning → ssp → octree → gadget → kernels → physics) to avoid circular imports. A new submodule that depends on another must be imported after its dependency. The docstring in `__init__.py` documents this contract.
+- **Star imports are being replaced by explicit ones, leaf packages first.** `units/`, `utils/` and `C/` import explicitly and define `__all__` (which is what `from pygad.units import *` elsewhere now exports); the rest (`snapshot/`, `analysis/`, `tools.py`, …) still uses `from ... import *` (ruff ignores F403/F405 for that). Names are exported at package level — `import pygad` exposes `Snapshot`, `UnitArr`, etc. directly. Unused imports (F401) are a lint error: mark a re-export with a redundant alias, `from . import x as x` / `from .m import f as f`, or list it in `__all__`. When you convert a package, list its public names in `__all__`; ruff then reports the names its users got through the star import (F405 → F821), some of which are real bugs.
+- **`pg.units` is the `pygad.units` package** (it used to be the `units.py` module, shadowed by a star import without `__all__`, so the `unit_arr` doctests never ran). **`pg.snapshot` is still the `snapshot.py` module** for the same reason — fix it when `snapshot/` gets explicit imports.
+- **Submodule import order matters.** `pygad/__init__.py` imports submodules in a specific sequence (utils → environment → auxdata → tools → snapshot → transformation → units → cloudy → analysis → binning → ssp → octree → gadget → kernels → physics; `plotting` on first use) to avoid circular imports. A new submodule that depends on another must be imported after its dependency. The docstring in `__init__.py` documents this contract.
 - **The unit system is load-bearing.** `UnitArr`/`UnitQty`/`UnitScalar` are `ndarray` subclasses that carry `.units`. Arithmetic propagates units; many bugs in this codebase come from silently dropping units or comparing unitful to unitless. Preserve units in new code.
 - **Particle types** are indexed 0–5 (gas, dm, …). Derived quantities come from rules in `config/derived.cfg` + `snapshot/derive_rules.py`; `_host_derive_block` computes/caches them (note the `cache=True` parameter — see `tests/test_bugfixes.py` fix 1).
 - **C extension via ctypes**, not a CPython extension module. `pygad/C/__init__.py` does `cdll.LoadLibrary` on `cpygad*.so` and sets `argtypes`/`restype` by hand. If you change a C signature in `pygad/C/src/`, you **must** update the ctypes declarations in `C/__init__.py`, `binning/cbinning.py`, and `octree/coctree.py`. The library is built by `CMakeLists.txt` and always named `cpygad.so` (no `lib` prefix, no ABI tag, also on macOS — intentional, for `dlopen`); wheels are tagged `py3-none-<platform>` since the library does not depend on the Python ABI.
-- **Plotting** (`pygad/plotting`) must be imported explicitly (`import pygad.plotting`) for use, though `__init__.py:85` does import it unconditionally at present (the "lazy/interactive-only" docstring is stale — noted in the review).
+- **Plotting** (`pygad/plotting`) is imported on first access to `pygad.plotting` (a module `__getattr__` in `pygad/__init__.py`), or with `import pygad.plotting`: `import pygad` loads no matplotlib (`tests/test_lazy_imports.py`). Import matplotlib inside functions in modules outside `plotting/` (see `analysis/vpfit.py:plot_fit`).
+- **`UnitArr` units belong to the array object.** `convert_to` on a view converts the whole base array in place, so it relabels every `UnitArr` up the base chain (a `SimArr` block of a family sub-snapshot converts the root block). `float()`/`int()` of one-element arrays and `np.ptp` are handled explicitly (NumPy 2 no longer does). See `tests/test_unitarr_regressions.py`.
 - **String formatting:** f-strings (the `%` operator is gone; ruff UP031 enforces it). `format(q, '')` / `f'{q}'` of a `UnitArr` equals `str(q)` and keeps the units; a numeric spec (`f'{q:.2f}'`) formats the bare number of a 0-d array, as `'%.2f' % q` did. Beware `{x}` of a bare `np.float32` prints more digits than `str(x)`, and `%d` → `{int(x)}` when `x` may be a float.
 - **Paths:** use `pathlib.Path(...).expanduser()` for user-supplied paths (and read the expanded path, not the original string). `environment.module_dir` stays a `str` ending in `/` because doctests and user code concatenate it.
 - **Doctests are the test suite.** Most functions carry `>>>` examples; the numeric checker makes them tolerant. When changing a function's numeric output, update its doctest expected values and re-run `runTestsAll.py`.

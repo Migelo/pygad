@@ -9,7 +9,7 @@ import re
 
 import numpy as np
 
-from .. import environment, gadget, physics
+from .. import auxdata, environment, gadget, physics
 from ..units import Unit, UnitQty
 
 
@@ -84,6 +84,7 @@ class IonisationTable:
         if style not in ['Oppenheimer old', 'Oppenheimer new']:
             raise ValueError(f'Unknown style "{style}"!')
         self._style = style
+        auxdata.ensure_for(tabledir)
 
         if style == 'Oppenheimer old':
             nH = np.asarray(nH)

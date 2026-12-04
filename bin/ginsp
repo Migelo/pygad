@@ -4,7 +4,6 @@ ginsp - a programm to inspect gadget files.
 '''
 
 import argparse
-import time
 from datetime import datetime
 
 parser = argparse.ArgumentParser(
