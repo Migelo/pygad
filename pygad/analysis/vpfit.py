@@ -121,6 +121,9 @@ def fit_profiles(
             (_tau_to_flux(model_tau(line, p, l, mode)) - flux) ** 2 / noise ** 2
         ) / len(l)
 
+    def _flux_per_noise(p, l, noise, mode):
+        return _tau_to_flux(model_tau(line, p, l, mode)) / noise
+
     def _add_line(p, bnd, l, flux, l0, mode):  # adds N, b, l for a new line
         l_bounds = [l[1], l[-2]]
         b_guess = (
@@ -165,7 +168,7 @@ def fit_profiles(
     }
 
     # loop over regions
-    from scipy.optimize import minimize
+    from scipy.optimize import approx_fprime, minimize
 
     for ireg in range(len(regions_l)):
         params = []
@@ -238,17 +241,13 @@ def fit_profiles(
                         f"WARNING: region {int(ireg)} has large chisq={chisq_soln:g}; check fit"
                     )
 
-        params += 0.02 * (
-            2 * np.random.rand(len(params)) - 1
-        )  # jiggle params and refit to compute hessian
-        soln = minimize(
-            chisq_fcn,
-            params,
-            args=(l_reg, f_reg, n_reg, mode),
-            method="BFGS",
-            options={"maxiter": 100},
-        )
-        cov = soln.hess_inv  # covariance matrix of final soluiton
+        # covariance matrix from the derivatives of the model flux at the best fit
+        eps = np.sqrt(np.finfo(float).eps)
+        jac = approx_fprime(params, _flux_per_noise, eps, l_reg, n_reg, mode)
+        try:
+            cov = np.linalg.inv(jac.T @ jac)
+        except np.linalg.LinAlgError:  # not constrained by the data
+            cov = np.full((len(params), len(params)), np.inf)
 
         # append lines in this region onto line list
         if environment.verbose >= environment.VERBOSE_TACITURN:

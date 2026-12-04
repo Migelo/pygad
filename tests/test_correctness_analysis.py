@@ -63,6 +63,31 @@ def test_merge_close_regions_chains():
     assert _merge_close_regions([[0, 50], [10, 20]]) == [[0, 50]]
 
 
+def test_vpfit_returns_the_best_fit_and_its_errors():
+    """The result was shifted by up to 0.02 in each parameter (at random), and the
+    errors were too large by the square root of half the number of pixels."""
+    true = np.array([13.5, 30.0, 1215.67])      # log N, b, wavelength
+    l = np.linspace(1214.5, 1216.8, 400)
+    sigma = 0.02
+
+    def flux(p):
+        return np.exp(-vpfit.model_tau(vpfit.lines["H1215"], p, l))
+
+    noisy = flux(true) + np.random.default_rng(0).normal(0.0, sigma, len(l))
+    first, second = (vpfit.fit_profiles("H1215", l, noisy, np.full(len(l), sigma))
+                     for _ in range(2))
+    for key in first:
+        np.testing.assert_array_equal(first[key], second[key])
+
+    steps = np.diag([1e-3, 1e-2, 1e-4])
+    jac = np.array([(flux(true + d) - flux(true - d)) / (2 * d.sum()) for d in steps])
+    expected = np.sqrt(np.diag(np.linalg.inv(jac @ jac.T))) * sigma
+    errors = [first[key].item() for key in ("dN", "db", "dl")]
+    np.testing.assert_allclose(errors, expected, rtol=0.1)
+    fitted = [first[key].item() for key in ("N", "b", "l")]
+    assert np.all(np.abs(fitted - true) < 4 * expected)
+
+
 def test_vpfit_default_bounds_are_immutable():
     import inspect
 
