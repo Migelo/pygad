@@ -247,11 +247,11 @@ def write_header(gfile, header, gformat, endianness):
         gfile.write(struct.pack(endianness + 'i', size))
         start_pos = gfile.tell()
 
-        gfile.write(struct.pack(endianness + '6i', *header['N_part']))
+        gfile.write(struct.pack(endianness + '6I', *header['N_part']))
         gfile.write(struct.pack(endianness + '6d', *header['mass']))
         gfile.write(struct.pack(endianness + 'd d i i', header['time'],
                 header['redshift'], header['flg_sfr'], header['flg_feedback']))
-        gfile.write(struct.pack(endianness + '6i', *header['N_part_all']))
+        gfile.write(struct.pack(endianness + '6I', *header['N_part_all']))
         gfile.write(struct.pack(endianness + 'i i 4d 5i d',
                 header['flg_cool'], header['N_files'], header['boxsize'],
                 header['Omega_m'], header['Omega_Lambda'], header['h_0'],
@@ -505,7 +505,7 @@ def _block_inferring(block, header):
         more than one, return the combinations, otherwise raise a RuntimeError.
         """
         if block.dimension is not None and block.dtype is not None:
-            el_size == block.dimension * block.dtype.itemsize
+            el_size = block.dimension * block.dtype.itemsize
         else:
             el_size = None
             if block.dimension is not None:
@@ -658,7 +658,7 @@ def _infer_info(gfile, header, gformat, endianness, start_pos, block_sizes,
             if combis == 'delete':
                 continue
             if not block.is_filled(check_type=False):
-                assert False    # should never happen
+                raise AssertionError(f'block "{block.name}" not filled after inference')
             if not block.is_filled(check_type=True):
                 if unclear_blocks == 'exception':
                     raise OSError(f'Cannot infere info for block "{block.name}"!')

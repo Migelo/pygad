@@ -92,9 +92,10 @@ ignore = [
     # else today. Each modernisation step deletes the entries it fixes;
     # do not add new ones.
     # ------------------------------------------------------------------
-    # step 3: correctness (real or latent bugs)
-    "F821", "F823", "F507", "F811", "F402", "F841", "B004", "B006", "B007",
-    "B008", "B011", "B015", "B018", "B023",
     # step 4: import cleanup
     "F401",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# notebook export: bare expressions are the cells' displayed outputs
+"tests/QuickStart.py" = ["B015", "B018"]

@@ -131,13 +131,13 @@ class Transformation:
     def __init__(self, change, pre=None, post=None):
         self._change = change.copy()
         self._pre  = [] if pre  is None else pre.copy()
-        self._post = [] if post is None else prost.copy()
+        self._post = [] if post is None else post.copy()
 
     def __copy__(self):
         cp = Transformation.__new__(Transformation)
         cp._change = self._change.copy()
         cp._pre  = self._pre.copy()
-        cp._post = self._prost.copy()
+        cp._post = self._post.copy()
         return cp
 
     @property
@@ -279,9 +279,6 @@ class Translation(Transformation):
     def __copy__(self):
         return Translation(self.trans)
 
-    def copy(self):
-        return self.copy()
-
     @property
     def trans(self):
         return self._trans.copy()
@@ -352,9 +349,6 @@ class Rotation(Transformation):
     def __copy__(self):
         return Rotation(self.rotmat, self.test_proper)
 
-    def copy(self):
-        return self.copy()
-
     @property
     def rotmat(self):
         return self._R.copy()
@@ -410,7 +404,7 @@ class Rotation(Transformation):
 
     def _apply_to_block(self, block, snap=None):
         if snap is not None:
-            name, block = block, snap[block]
+            block = snap[block]
         if not (len(block.shape)==2 and block.shape[1]==self._R.shape[0]):
             raise ValueError(f'The block has to have shape (?,{int(self._R.shape[0])})!')
 

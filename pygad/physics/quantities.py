@@ -358,8 +358,9 @@ def SMH_Behroozi_2013(M_halo, z=0.0, return_scatter=False):
     delta = 3.508 + (2.608 * (a - 1.) - 0.043 * z) * nu
     gamma = 0.316 + (1.319 * (a - 1.) + 0.279 * z) * nu
 
-    mu = -0.020 + 0.081 * (a - 1.)
-    kappa = 0.045 - 0.155 * (a - 1.)
+    # not used yet (see the TODO below):
+    # mu = -0.020 + 0.081 * (a - 1.)
+    # kappa = 0.045 - 0.155 * (a - 1.)
 
     xi = 0.218 - 0.023 * (a - 1.)
 

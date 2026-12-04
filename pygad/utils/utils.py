@@ -39,7 +39,7 @@ class DevNull:
     def __next__(self):
         raise OSError("Invalid operation")
 
-    def read(size=0):
+    def read(self, size=0):
         raise OSError("Invalid operation")
 
     def readline(self):

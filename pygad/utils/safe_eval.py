@@ -143,7 +143,7 @@ class Evaluator:
                 'Fraction':Fraction}
         for ns in [my_math.__dict__, namespace if namespace is not None else {}]:
             self.namespace.update( { name:val for name,val in list(ns.items())
-                    if hasattr(val,'__call__')
+                    if callable(val)
                     or isinstance(val,(numbers.Number,str,np.ndarray)) } )
 
     def _eval(self, node):

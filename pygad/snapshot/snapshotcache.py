@@ -539,32 +539,31 @@ class SnapshotCache:
 
         if (loadSF or loadGasHistory):
             if 'redshift' in self.__gx_properties:
-                rs = round(float(self.__gx_properties['redshift']), 2)
                 a = round(float(self.__gx_properties['a']), 2)
-                if True or rs == 0.0:  # load only for z=0
-                    if loadSF and "starformingfile" in self.__gx_properties:
-                        sfname = self.__gx_properties['starformingfile']
-                        if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                            print("*********************************************")
-                            print("loading star forming information from ", sfname)
-                            print("*********************************************")
-                        star_form_filename = self.get_profile_path() + sfname
-                        self._fill_star_from_info(star_form_filename, a)
+                # (used to be loaded for z=0 only; for all redshifts since 3d2cf0c)
+                if loadSF and "starformingfile" in self.__gx_properties:
+                    sfname = self.__gx_properties['starformingfile']
+                    if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
+                        print("*********************************************")
+                        print("loading star forming information from ", sfname)
+                        print("*********************************************")
+                    star_form_filename = self.get_profile_path() + sfname
+                    self._fill_star_from_info(star_form_filename, a)
 
-                        if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                            print("*********************************************")
-                            print("reloading derived quanitities")
-                            print("*********************************************")
-                        self.__snapshot.fill_derived_rules(clear_old=True)
+                    if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
+                        print("*********************************************")
+                        print("reloading derived quanitities")
+                        print("*********************************************")
+                    self.__snapshot.fill_derived_rules(clear_old=True)
 
-                    if loadGasHistory: # and "gashistoryfile" in self.__gx_properties:
-                        sfname = self.__gx_properties['gashistoryfile']
-                        if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
-                            print("*********************************************")
-                            print("loading gas history information from ", sfname)
-                            print("*********************************************")
-                        gas_trace_filename = self.get_profile_path() + sfname
-                        self._fill_gas_from_traced(self.__snapshot, gas_trace_filename)
+                if loadGasHistory: # and "gashistoryfile" in self.__gx_properties:
+                    sfname = self.__gx_properties['gashistoryfile']
+                    if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
+                        print("*********************************************")
+                        print("loading gas history information from ", sfname)
+                        print("*********************************************")
+                    gas_trace_filename = self.get_profile_path() + sfname
+                    self._fill_gas_from_traced(self.__snapshot, gas_trace_filename)
         return self.__snapshot
 
 
@@ -659,7 +658,7 @@ class SnapshotCache:
             if script_file == '':
                 return command_str
             filename = script_file
-            if len(script_file) > 3 and script_file[:-3].lower() != '.py':
+            if not script_file.lower().endswith('.py'):
                 filename = filename + '.py'
             try:
                 with open(filename) as myfile:
@@ -668,7 +667,7 @@ class SnapshotCache:
                     intent = ''
                     for line in myfile:
                         if len(line) >= 3 and line[:3] == "def": ignore = False
-                        if line.find('__name__') >= 0 and line.find('__main__'):
+                        if line.find('__name__') >= 0 and line.find('__main__') >= 0:
                             ignore = False
                         elif len(line) >= 15 and line[:15] == "# gcache3-init:":
                             ignore = True
@@ -823,7 +822,6 @@ class SnapshotCache:
         mass_total = self.__snapshot['mass'].sum()
         mass_dm = self.__snapshot.dm['mass'].sum()
         factor = mass_total/mass_dm
-        print("$$$Korrekturfaktor ", mass_total, mass_dm, factor)
 
         # Rvir_FoF: 299.3049442488739[ckpc h_0 ** -1]
         # R200_FoF: 287.7142082873453[ckpc  h_0 ** -1]
@@ -864,7 +862,7 @@ class SnapshotCache:
             else:   # this part is used, when prepare_zoom is not used
                 if pg.environment.verbose >= pg.environment.VERBOSE_TACITURN:
                     print("*********************************************")
-                    print(("creating DM-halo ", self.__snapshot.parts))
+                    print("creating DM-halo ", self.__snapshot.parts)
                     print("*********************************************")
 
                 search_snap = self.__snapshot.dm
@@ -891,7 +889,7 @@ class SnapshotCache:
 
                 FoF, N_FoF = pg.analysis.find_FoF_groups(search_snap, l=linking_length)
                 halos = pg.analysis.generate_FoF_catalogue(search_snap, max_halos=1, FoF=FoF, progressbar=False,
-                                                               exlude=lambda h, s: h.lowres_mass / h.mass > threshold)
+                                                               exclude=lambda h, s: h.lowres_mass / h.mass > threshold)
                 dm_halo = halos[0]  # most massive halo
 
         halo_properties = SnapshotProperty()
@@ -2009,12 +2007,12 @@ class SnapshotCache:
     def print_results(self):
         print(" ")
         print("**********************************************************")
-        print(("Summary of results for snapfile ", self.__data_file))
+        print("Summary of results for snapfile ", self.__data_file)
         print("**********************************************************")
-        print(("number of results: ", len(self.results)))
+        print("number of results: ", len(self.results))
         print("--------------------------------------------------------------")
         for result in self.results:
-            print(("result:", result, "=", self.results[result]))
+            print("result:", result, "=", self.results[result])
         print("--------------------------------------------------------------")
         return
 

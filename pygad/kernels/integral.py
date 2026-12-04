@@ -81,7 +81,7 @@ def project_kernel(kernel, N=100, inter_kind='quadratic'):
     table = []
     for R in Rs:
         zmax = np.sqrt(1.0-R**2)
-        w, err = quad(lambda z: kernel(np.sqrt(R**2+z**2)), -zmax, zmax)
+        w, err = quad(lambda z, R=R: kernel(np.sqrt(R**2+z**2)), -zmax, zmax)
         if err > 1e-6:
             raise RuntimeError(f'Encountered large error ({err:g}) in integration!')
         table.append( w )

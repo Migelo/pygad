@@ -3,16 +3,49 @@ import sys
 import h5py
 import matplotlib.pyplot as plt
 import numpy as np
-from physics import tau_to_flux, wave_to_vel
-from utils import read_h5_into_dict
 
 import pygad as pg
 import pygad.environment as environment
 from pygad.analysis.absorption_spectra import line_profile, lines
+from pygad.analysis.vpfit import EquivalentWidth
 from pygad.units import UnitArr
 
 plt.rcParams["text.usetex"] = False
 import scipy
+
+
+def _reduced_chisq(dx, valid=None):
+    """
+    Mean squared normalised residual over the valid pixels.
+
+    Args:
+        dx (array-like):    (flux - model) / noise per pixel.
+        valid (array-like): Boolean mask of the pixels to include (default:
+                            all). If none is valid, return 0.
+
+    The old code zeroed masked pixels and divided by ``np.count_nonzero(dx)``,
+    which also dropped every pixel the model fits exactly -- inflating the
+    result -- and returned 0/0 = nan for a perfect fit.
+    """
+    dx = np.asarray(dx, dtype=float)
+    if valid is not None:
+        dx = dx[np.asarray(valid, dtype=bool)]
+    return np.sum(dx * dx) / max(dx.size, 1)
+
+
+def _merge_close_regions(regions, min_gap=5):
+    """
+    Merge regions ``[start, end]`` (sorted by start) that are less than
+    `min_gap` pixels apart, repeatedly: a merged region is checked against the
+    next one as well. Returns a new list of ``[start, end]`` lists.
+    """
+    merged = []
+    for start, end in regions:
+        if merged and start - merged[-1][1] < min_gap:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return merged
 
 
 def find_peaks(flux_data, wavelength_data, min_height, distance):
@@ -24,12 +57,15 @@ def find_peaks(flux_data, wavelength_data, min_height, distance):
     )
 
     widths = scipy.signal.peak_widths(inverse_flux, index)[0]
-    wavelength_subset = wavelength_data[index]
     return (index, height, widths)
 
 
 class Spectrum:
     def __init__(self, spectrum_file, **kwargs):
+        # The Spectrum class needs helpers of the pygadfit scripts (its
+        # physics.py and utils.py on sys.path); the fitting functions do not.
+        from utils import read_h5_into_dict
+
         self.spectrum_file = spectrum_file
         for key in kwargs:
             setattr(self, key, kwargs[key])
@@ -101,6 +137,7 @@ class Spectrum:
 
     def buffer_with_continuum(self, waves, flux, nbuffer=50, snr_default=30.0):
         # add a buffer to either end of the velocity window at the continuum level to aid the voigt fitting.
+        from physics import tau_to_flux
 
         if hasattr(self, "snr"):
             snr = self.snr
@@ -166,6 +203,7 @@ class Spectrum:
 
     def fit_spectrum_old(self, vel_range=600.0, nbuffer=20):
         # old fitting routine - not required
+        from physics import wave_to_vel
 
         contin_level = self.continuum[0]
         self.extend_to_continuum(vel_range, contin_level)
@@ -196,6 +234,7 @@ class Spectrum:
 
     def fit_periodic_spectrum(self):
         # the fitting approach for periodic spectra, i.e. those which span the length of the Simba volume
+        from physics import wave_to_vel
 
         wrap_flux, wrap_noise, wrap_start = pg.analysis.periodic_wrap(
             self.wavelengths, self.fluxes, self.noise
@@ -240,6 +279,7 @@ class Spectrum:
 
     def get_fluxes_model(self):
         # compute the total flux from the individual lines
+        from physics import tau_to_flux
 
         self.get_tau_model()
         self.fluxes_model = tau_to_flux(self.tau_model)
@@ -259,6 +299,7 @@ class Spectrum:
                 line_list.create_dataset(k, data=np.array(self.line_list[k]))
 
     def plot_fit(self, ax=None, vel_range=600.0, filename=None):
+        from physics import tau_to_flux
         # plot the results :)
 
         if ax is None:
@@ -337,7 +378,7 @@ class Spectrum:
                 return
             else:
                 self.line_list = {}
-                self.regions_l, self.regions_i, _ = pg.analysis.find_regions(
+                self.regions_l, self.regions_i, _ = find_regions(
                     self.waves_fit,
                     self.fluxes_fit,
                     self.noise_fit,
@@ -404,8 +445,8 @@ def fit_profiles_sat(
     chisq_lim=2.5,
     max_lines=10,
     mode="Voigt",
-    logN_bounds=[8, 20],
-    b_bounds=[1, 300],
+    logN_bounds=(8, 20),
+    b_bounds=(1, 300),
 ):
     """
     Fit Voigt/other profiles to the given spectrum.  Begins with one
@@ -462,14 +503,13 @@ def fit_profiles_sat(
         model_flux = _tau_to_flux(model_tau(line, p, l, mode))
         dx_array = (flux - model_flux) / noise
         # dx_array = np.where(dx_array > chisq_asym, dx_array, dx_array - (dx_array - chisq_asym)**2)
-        dx_array = np.where(flux < 0.0, 0.0, dx_array)
-        return np.sum(dx_array * dx_array) / np.count_nonzero(dx_array)
+        return _reduced_chisq(dx_array, valid=flux >= 0.0)
 
     def _chisq(p, l, flux, noise, mode):  # reduced chisq
         model_flux = _tau_to_flux(model_tau(line, p, l, mode))
         dx_array = (flux - model_flux) / noise
-        # dx_array = np.where(flux < abs(noise), 0., dx_array)
-        return np.sum(dx_array * dx_array) / np.count_nonzero(dx_array)
+        # mask saturated pixels: _reduced_chisq(dx_array, valid=flux >= abs(noise))
+        return _reduced_chisq(dx_array)
 
     def _add_line(
         p, bnd, l, flux, noise, l0, mode, i_line=None, grow_line=True
@@ -503,12 +543,12 @@ def fit_profiles_sat(
 
         # append bounds
         n_bounds = [n_guess - 0.5, n_guess + 0.5]
-        b_bounds = [b_guess * 0.5, b_guess * 2]
+        line_b_bounds = [b_guess * 0.5, b_guess * 2]
         if len(bnd) == 0:
             bnd = np.array([n_bounds])
         else:
             bnd = np.append(bnd, np.array([n_bounds]), axis=0)
-        bnd = np.append(bnd, np.array([b_bounds]), axis=0)
+        bnd = np.append(bnd, np.array([line_b_bounds]), axis=0)
         bnd = np.append(bnd, np.array([l_bounds]), axis=0)
         return p, bnd
 
@@ -605,7 +645,7 @@ def fit_profiles_sat(
                     dx_array = (
                         resid[i_lo : i_hi + 1] - model[i_lo : i_hi + 1]
                     ) / noise[i_lo : i_hi + 1]
-                    chi2 = np.sum(dx_array * dx_array) / np.count_nonzero(dx_array)
+                    chi2 = _reduced_chisq(dx_array)
                     chisq.append(chi2)
                     # print('Could add:',bpar,Ncol,l_line,chisq[-1])
         i_p = np.argmin(
@@ -638,13 +678,11 @@ def fit_profiles_sat(
     # loop over regions
     from scipy.optimize import minimize
 
-    sat_regions = False
 
     for ireg in range(len(regions_l)):
         params = []
         bounds = []
         n_lines = 0
-        best_nlines = 1
         chisq_old = 1.0e20
         chisq_accept = abs(chisq_lim)
         l_reg = l[regions_i[ireg, 0] : regions_i[ireg, 1]]
@@ -660,22 +698,20 @@ def fit_profiles_sat(
 
         params_reg = []
         bounds_reg = []
-        best_nlines = 0
         if len(bounding_i) != 0:
-            sat_regions = True
             if verbose:
                 print(
                     f"Region {int(ireg)} has {len(regions_i_sat)} saturated area(s) at pixels:",
                     regions_i_sat,
                 )
             for ireg_sat in range(len(regions_l_sat)):
-                l_reg_sat = l_reg[
+                l_reg[
                     regions_i_sat[ireg_sat, 0] : regions_i_sat[ireg_sat, 1]
                 ]
-                f_reg_sat = f_reg[
+                f_reg[
                     regions_i_sat[ireg_sat, 0] : regions_i_sat[ireg_sat, 1]
                 ]
-                n_reg_sat = n_reg[
+                n_reg[
                     regions_i_sat[ireg_sat, 0] : regions_i_sat[ireg_sat, 1]
                 ]
 
@@ -700,7 +736,7 @@ def fit_profiles_sat(
                 ]
 
                 # set up sat region bounds for evaluating chisq
-                width = l_reg_bound_right[0] - l_reg_bound_left[-1]
+                l_reg_bound_right[0] - l_reg_bound_left[-1]
                 l_bounds_sat = [l_reg_bound_left[0], l_reg_bound_right[-1]]
                 l_reg_bounds = np.concatenate((l_reg_bound_left, l_reg_bound_right))
                 f_reg_bounds = np.concatenate((f_reg_bound_left, f_reg_bound_right))
@@ -747,7 +783,7 @@ def fit_profiles_sat(
                     bounds = np.append(bounds, np.array([b_bounds]), axis=0)
                     bounds = np.append(bounds, np.array([l_bounds_sat]), axis=0)
                     n_lines = int(len(params) / 3)
-                    chisq_fcn = lambda *args: _chisq(*args)
+                    chisq_fcn = _chisq
 
                     l_reg_bounds = np.concatenate((l_reg_bound_left,l_reg_bound_right))
                     f_reg_bounds = np.concatenate((f_reg_bound_left,f_reg_bound_right))
@@ -828,13 +864,11 @@ def fit_profiles_sat(
             if chisq_soln > 10000:
                 params = []
                 bounds = []
-                sat_regions = False
                 print("ChiSquare is too big, probably no saturated region.")
         else:
             params = []
             bounds = []
             n_lines = 0
-            best_nlines = 1
             chisq_old = 1.0e20
             chisq_soln = chisq_old
             chisq_accept = abs(chisq_lim)
@@ -857,10 +891,8 @@ def fit_profiles_sat(
             # index,height,widths = find_peaks(f_reg,l_reg,0.2,distance)
             # n_lines = len(index)
 
-        # find the absorption peaks in the region
-        smoothed = scipy.ndimage.gaussian_filter1d(
-            f_reg, 1.0
-        )  # smooth a little bit to avoid noise peaks
+        # find the absorption peaks in the region (on the unsmoothed flux: a
+        # gaussian_filter1d(f_reg, 1.0) was computed here but never used)
         index, height = scipy.signal.find_peaks(
             1.0 - f_reg, prominence=3.0 * n_reg, height=(0, 0.9)
         )
@@ -906,7 +938,6 @@ def fit_profiles_sat(
         n_lines = 0
         chisq_best = 1.0e20
         chisq_old = 1.0e20
-        delta_l = l_reg[1] - l_reg[0]
         while n_lines < max_lines - 1:
             params, bounds = _add_line(
                 params, bounds, l_reg, f_reg, n_reg, float(l0.split()[0]), mode
@@ -922,7 +953,6 @@ def fit_profiles_sat(
             )  # residual spectrum
             chisq_soln = _chisq(params, l_reg, f_reg, n_reg, mode)
             if chisq_soln < chisq_best:
-                best_nlines = n_lines
                 best_params = params
                 best_bounds = bounds
                 chisq_best = chisq_soln
@@ -955,7 +985,7 @@ def fit_profiles_sat(
                 params, bounds, l_reg, f_reg, n_reg, float(l0.split()[0]), mode
             )
             n_lines = int(len(params) / 3)
-            chisq_fcn = lambda *args: _chisq(*args)
+            chisq_fcn = _chisq
             soln = minimize(
                 chisq_fcn,
                 params,
@@ -971,7 +1001,6 @@ def fit_profiles_sat(
                     f"({chisq_accept:g}) after {int(soln.nit)} iters"
                 )
             if chisq_soln < chisq_best:
-                best_nlines = n_lines
                 best_params = params
                 best_bounds = bounds
                 chisq_best = chisq_soln
@@ -994,7 +1023,7 @@ def fit_profiles_sat(
                 print(
                     f"Region {int(ireg)}: Reverting to best with with {int(n_lines)} lines and chisq={chisq_soln:g}"
                 )
-            chisq_fcn = lambda *args: _chisq(*args)
+            chisq_fcn = _chisq
             soln = minimize(
                 chisq_fcn,
                 params,
@@ -1027,7 +1056,7 @@ def fit_profiles_sat(
                             print(f'Region {ireg}: Removed line, chisq improved to {chisq_best}')
                     # try replacing with another line
                     params, bounds = _add_line(params, bounds, l_reg, f_reg, n_reg, float(l0.split()[0]), mode)
-                    chisq_fcn = lambda *args: _chisq(*args)
+                    chisq_fcn = _chisq
                     soln = minimize(
                         chisq_fcn,
                         params,
@@ -1051,7 +1080,7 @@ def fit_profiles_sat(
         # jiggle params and refit to compute hessian
         params_pre_jiggle = params.copy()
         params += 0.02 * (2 * np.random.rand(len(params)) - 1)
-        chisq_fcn = lambda *args: _chisq(*args)
+        chisq_fcn = _chisq
         soln = minimize(
             chisq_fcn,
             params,
@@ -1068,7 +1097,6 @@ def fit_profiles_sat(
                 )
             params = soln.x
             n_lines = int(len(params) / 3)
-            best_nlines = n_lines
             best_params = params
             best_bounds = bounds
             chisq_best = chisq_new
@@ -1177,7 +1205,6 @@ def find_regions(
     """
 
     num_pixels = len(wavelengths)
-    pixels = range(num_pixels)
     min_pix = 1
     max_pix = num_pixels - 1
 
@@ -1273,24 +1300,7 @@ def find_regions(
     # and extend each region again by a buffer
     regions_l = []
     regions_i = []
-    buffer = buffer
-    for i in range(len(regions_expanded) - 1):
-        # print(len(regions_expanded),i)
-        if len(regions_expanded) == i:
-            break
-        start = regions_expanded[i][0]
-        end = regions_expanded[i][1]
-        # print(start,end)
-        # print(regions_expanded[i+1])
-        # print('difference'+str(regions_expanded[i+1][0]-end))
-        if len(regions_expanded) == i + 1:
-            break
-        if (regions_expanded[i + 1][0] - end) < 5:
-            regions_expanded[i][1] = regions_expanded[i + 1][1]
-            regions_expanded = np.delete(regions_expanded, (i + 1), axis=0)
-        # print(regions_expanded)
-
-        end_init = end
+    regions_expanded = _merge_close_regions(regions_expanded, min_gap=5)
     for i in range(len(regions_expanded)):
         start = regions_expanded[i][0]
         end = regions_expanded[i][1]
@@ -1338,7 +1348,6 @@ def find_regions_sat(
     """
 
     num_pixels = len(wavelengths)
-    pixels = range(num_pixels)
     min_pix = 1
     max_pix = num_pixels - 1
 
@@ -1381,7 +1390,6 @@ def find_regions_sat(
     # Select regions based on detection ratio at each point, combining nearby regions
     start = 0
     region_endpoints = []
-    index = np.where(np.abs(det_ratio - np.max(det_ratio)) < N_sigma)[0]
 
     for i in range(num_pixels):
         if (
@@ -1428,7 +1436,6 @@ def find_regions_sat(
     for i in range(len(regions_expanded)):
         start = regions_expanded[i][0]
         end = regions_expanded[i][1]
-        end_init = end
         # TODO: this part seems to merge regions if they overlap - try printing this out to see if it can be modified to not merge regions?
         if (
             i < (len(regions_expanded) - 1)
@@ -1495,24 +1502,6 @@ def model_tau(line, p, l, mode="Voigt"):
         )
         total_tau += tau  # add up optical depths from all lines
     return total_tau
-
-
-def EquivalentWidth(fluxes, waves):
-    """
-    Find the equivalent width of a line/region.
-
-    Args:
-        taus (numpy array): the optical depths.
-        waves (numpy array): list of wavelength for region.
-    Returns:
-        Equivalent width in units of waves.
-    """
-    dEW = np.zeros(len(fluxes))
-    for i in range(1, len(fluxes) - 1):
-        dEW[i] = (1.0 - fluxes[i]) * abs(waves[i + 1] - waves[i - 1]) * 0.5
-    dEW[0] = (1.0 - fluxes[0]) * abs(waves[1] - waves[0])
-    dEW[i - 1] = (1.0 - fluxes[i - 1]) * abs(waves[i - 1] - waves[i - 2])
-    return np.sum(dEW)
 
 
 if __name__ == "__main__":

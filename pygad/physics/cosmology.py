@@ -105,7 +105,7 @@ def WMAP7():
 
     Returns:
         FLRWCosmo(h_0=0.704, Omega_Lambda=0.728, Omega_m=0.272, Omega_b=0.0455,
-                  sigma_8=810, n_s=0.967)
+                  sigma_8=0.810, n_s=0.967)
 
     Example:
         >>> wmap = WMAP7()
@@ -276,7 +276,7 @@ class FLRWCosmo:
 
     @sigma_8.setter
     def sigma_8(self, value):
-        assert sigma_8 >= 0
+        assert value >= 0
         self._sigma_8 = value
 
     @n_s.setter

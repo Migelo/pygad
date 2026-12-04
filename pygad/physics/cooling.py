@@ -159,9 +159,9 @@ class Wiersma_CoolingTable:
             self._T_bins = f['Metal_free/Temperature_bins'][()]
             self._fHe_bins = f['Metal_free/Helium_mass_fraction_bins'][()]
             if verbose >= environment.VERBOSE_TALKY:
-                print(('    nH [cm^-3]: ', self.nH_range))
-                print(('    T [K]:      ', self.T_range))
-                print(('    fHe:        ', self.fHe_range))
+                print('    nH [cm^-3]: ', self.nH_range)
+                print('    T [K]:      ', self.T_range)
+                print('    fHe:        ', self.fHe_range)
 
             if verbose >= environment.VERBOSE_TALKY:
                 print('  reading solar abundancies')
@@ -364,7 +364,7 @@ class Wiersma_CoolingTable:
                     * (g[el] / g['mass']) / solar_abund
                 metal_cool += el_cool
             except ValueError as e:
-                print(f"{type(e).__name__}: {e.message}")
+                print(f"{type(e).__name__}: {e}")
         if verbose >= environment.VERBOSE_NORMAL:
             print('  H+He...')
         hhe_cool = self.get_cooling_for_species('HHe', T, nH, fHe)

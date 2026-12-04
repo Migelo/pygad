@@ -243,4 +243,4 @@ except ImportError:
         __version__ = "0+unknown"
     del version, PackageNotFoundError
 if environment.verbose > environment.VERBOSE_QUIET:
-    print(('imported pygad', __version__))
+    print('imported pygad', __version__)
